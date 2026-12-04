@@ -1,0 +1,52 @@
+---
+const findings = [
+  { title: 'Quotes go cold', saw: 'Most open quotes show no second contact.', fix: 'A follow-up date and owner on every quote.', when: 'First' },
+  { title: 'Invoices leave late', saw: 'Work finished one week is billed the next, or later.', fix: 'Invoice raised when the job is closed.', when: 'First' },
+  { title: 'Ad spend cannot be traced', saw: 'Clicks are counted. Sales from them are not.', fix: 'Track each enquiry through to payment.', when: 'Next' },
+  { title: 'Repeat buyers are invisible', saw: 'The customer list lives in three places.', fix: 'One list, then a reason to come back.', when: 'Next' },
+];
+---
+<figure class="report" data-report>
+  <div class="paper">
+    <div class="title">
+      <p class="name">Findings report</p>
+      <p class="stamp">Example, not a real client</p>
+    </div>
+    <ul>
+      {findings.map((f) => (
+        <li>
+          <h4>{f.title}</h4>
+          <span class="when" data-when={f.when}>Fix {f.when.toLowerCase()}</span>
+          <p><b>What we saw:</b> {f.saw}</p>
+          <p><b>What to do:</b> {f.fix}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <figcaption>An illustration of the kind of document you would receive.</figcaption>
+</figure>
+
+<style>
+  .report { perspective: 1400px; }
+  .paper { background: linear-gradient(160deg, #1c1916, #0c0b0a 60%); color: var(--ivory); padding: clamp(1.4rem, 3vw, 2.75rem); border-radius: 0 2.5rem 0 2.5rem; box-shadow: 0 50px 80px -40px rgb(12 11 10 / 0.6); transform-origin: 50% 100%; }
+  .title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 1.5rem; }
+  .name { font-size: var(--step-1); font-weight: 650; }
+  .stamp { border: 1px solid var(--ivory); padding: 0.35rem 0.8rem; border-radius: 0 10px 0 10px; font-size: 0.85rem; font-weight: 700; rotate: -3deg; }
+  li { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; border-top: 1px solid rgb(241 233 222 / 0.18); padding: 1.15rem 0; }
+  h4 { margin: 0; font-size: 1.15rem; font-weight: 650; }
+  li p { grid-column: 1 / -1; font-size: 0.96rem; line-height: 1.45; color: var(--stone); }
+  li b { color: var(--ivory); font-weight: 600; }
+  .when { font-size: 0.82rem; font-weight: 750; padding: 0.2rem 0.65rem; align-self: start; border-radius: 0 8px 0 8px; box-shadow: inset 0 0 0 1px var(--ivory); white-space: nowrap; }
+  .when[data-when='First'] { background: var(--ivory); color: var(--night); }
+  figcaption { margin-top: 1rem; font-size: 0.92rem; color: var(--muted); }
+</style>
+
+<script>
+  import { gsap, moving } from '../../lib/motion/core';
+  if (moving) {
+    for (const report of document.querySelectorAll('[data-report]')) {
+      gsap.from(report.querySelector('.paper'), { rotateX: 26, rotateZ: -4, y: 90, scale: 0.9, ease: 'none', scrollTrigger: { trigger: report, start: 'top bottom', end: 'top 25%', scrub: 0.6 } });
+      gsap.from(report.querySelectorAll('li'), { x: 60, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.13, scrollTrigger: { trigger: report, start: 'top 55%', once: true } });
+    }
+  }
+</script>

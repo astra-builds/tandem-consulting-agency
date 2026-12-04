@@ -1,0 +1,31 @@
+---
+// The mark is redrawn from the supplied logo; the wordmark is traced from it.
+import wordmark from '../../assets/wordmark.json';
+interface Props { class?: string }
+const { class: className } = Astro.props;
+const id = `fold-${Math.random().toString(36).slice(2, 8)}`;
+---
+<span class:list={['logo', className]}>
+  <svg class="logo-mark" viewBox="20 40 1305 945" aria-hidden="true">
+    <defs>
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="430" y1="760" x2="900" y2="320">
+        <stop offset="0.15" stop-color="currentColor" stop-opacity="1" />
+        <stop offset="1" stop-color="currentColor" stop-opacity="0.34" />
+      </linearGradient>
+    </defs>
+    <path class="blade-top" fill="currentColor" d="M25 343 285 95C318 64 362 43 430 43H1232L995 270C970 292 952 296 915 296H180C108 297 62 311 25 343Z" />
+    <path class="blade-stem" fill={`url(#${id})`} d="M428 980V545C428 478 452 440 495 400L592 313C607 301 620 298 640 298H962C905 320 850 365 828 420C802 482 822 560 778 636Z" />
+    <path class="blade-flag" fill="currentColor" d="M972 295H1320L1075 560C1040 598 1010 611 965 611H870C818 611 792 622 765 645Z" />
+  </svg>
+  <svg class="logo-word" viewBox="10 8 601 178" aria-hidden="true">
+    <path fill="currentColor" fill-rule="evenodd" d={wordmark.name} />
+    <path fill="currentColor" fill-rule="evenodd" d={wordmark.descriptor} />
+  </svg>
+  <span class="sr-only">Tandem Consulting</span>
+</span>
+
+<style>
+  .logo { display: inline-flex; align-items: center; gap: 0.7em; line-height: 0; font-size: var(--logo-size, 1rem); }
+  .logo-mark { width: 2.9em; height: auto; }
+  .logo-word { width: 6.9em; height: auto; }
+</style>

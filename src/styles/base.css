@@ -1,0 +1,60 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--night); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: var(--font); font-size: var(--step-0); font-weight: 450; line-height: 1.55;
+  color: var(--ivory); font-synthesis: none; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 500; line-height: 1.03; letter-spacing: -0.026em; text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+::selection { background: var(--ivory); color: var(--night); }
+[data-tone='ivory'] ::selection { background: var(--night); color: var(--ivory); }
+[id] { scroll-margin-top: 6rem; }
+/* things waiting off to the side to slide in must not widen the page */
+main { display: block; overflow-x: clip; }
+
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: -1px; }
+.skip { position: fixed; left: 1rem; top: -6rem; z-index: 200; background: var(--ivory); color: var(--night); padding: 0.8rem 1.1rem; }
+.skip:focus { top: 1rem; }
+
+.section { position: relative; background: var(--bg); color: var(--fg); padding: var(--space) var(--gutter); }
+.title { font-size: var(--step-3); max-width: 16ch; }
+.lead { font-size: var(--step-1); line-height: 1.45; max-width: 36ch; color: var(--muted); }
+.head { display: grid; gap: 1.5rem; margin-bottom: clamp(3rem, 8vh, 6rem); }
+@media (min-width: 62rem) { .head.split { grid-template-columns: 1.35fr 1fr; align-items: end; gap: 4rem; } }
+
+/* primary action: two square corners, two bent ones, like the mark */
+.btn {
+  --btn-bg: var(--ivory); --btn-fg: var(--night);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; isolation: isolate;
+  min-height: 3.75rem; padding: 0 1.9rem; border: 0; border-radius: 0 var(--bend) 0 var(--bend);
+  background: var(--btn-bg); color: var(--btn-fg); font-weight: 700; font-size: 1.02rem; line-height: 1; text-decoration: none;
+  translate: var(--mx, 0px) var(--my, 0px); transition: translate 0.6s var(--out), color 0.45s var(--out);
+}
+.btn::before {
+  content: ''; position: absolute; inset: -1px; z-index: -1; background: var(--btn-fg);
+  clip-path: polygon(0 100%, 0 100%, -40% 100%, -40% 100%);
+  transition: clip-path 0.6s var(--out);
+}
+.btn:hover { color: var(--btn-bg); box-shadow: inset 0 0 0 1px var(--btn-bg); }
+.btn:hover::before { clip-path: polygon(0 0, 150% 0, 100% 100%, -40% 100%); }
+[data-tone='ivory'] .btn, .btn.dark { --btn-bg: var(--night); --btn-fg: var(--ivory); }
+.btn.quiet { background: transparent; color: var(--fg, var(--ivory)); box-shadow: inset 0 0 0 1px currentColor; }
+.btn.quiet::before { background: var(--fg, var(--ivory)); }
+.btn.quiet:hover { color: var(--bg, var(--night)); }
+
+/* line reveals: room for descenders inside the masks */
+.ln-mask { padding-bottom: 0.14em; margin-bottom: -0.14em; }
+
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+}

@@ -1,0 +1,140 @@
+---
+import { symptoms } from '../../content/symptoms';
+import { site } from '../../config/site';
+import { deliveryMode } from '../../lib/brief';
+const mode = deliveryMode(site);
+const primary = { endpoint: 'Send my note', email: 'Open in my email app', manual: 'Copy my note' }[mode];
+const notes = Object.fromEntries(symptoms.map((s) => [s.id, s.note]));
+---
+<form class="enquiry" data-enquiry data-mode={mode} data-endpoint={site.enquiryEndpoint} data-email={site.enquiryEmail} data-notes={JSON.stringify(notes)}>
+  <div class="fill">
+    <fieldset>
+      <legend>What sounds familiar?</legend>
+      <div class="chips">
+        {symptoms.map((s) => (
+          <label><input type="checkbox" name="symptom" value={s.id} data-symptom /><span>{s.says}</span></label>
+        ))}
+      </div>
+    </fieldset>
+    <div class="lines">
+      <label><span>I run</span><input name="business" placeholder="a joinery, a clinic, a shop" autocomplete="off" /></label>
+      <label><span>What bothers me most is</span><input name="problem" placeholder="that quotes go quiet" autocomplete="off" /></label>
+      <label><span>If we fixed it,</span><input name="goal" placeholder="I could stop chasing cash" autocomplete="off" /></label>
+      <label><span>My name is</span><input name="name" placeholder="your name" autocomplete="name" /></label>
+      <label><span>Reach me at</span><input name="email" type="email" placeholder="you@yourbusiness.com" autocomplete="email" required={mode === 'endpoint'} /></label>
+    </div>
+  </div>
+  <div class="side">
+    <div class="note">
+      <p class="label">Your note</p>
+      <p data-preview>It writes itself as you fill in the lines.</p>
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit" data-magnetic>{primary}</button>
+      <button class="btn quiet" type="button" data-download>Download it</button>
+    </div>
+    <p class="status" role="status" data-status></p>
+    <noscript><p class="status">Turn on JavaScript to prepare a note here{site.enquiryEmail && <>, or write to <a href={`mailto:${site.enquiryEmail}`}>{site.enquiryEmail}</a></>}.</p></noscript>
+  </div>
+</form>
+
+<style>
+  .enquiry { display: grid; gap: 3.5rem; }
+  fieldset { border: 0; margin: 0 0 2.5rem; padding: 0; min-width: 0; }
+  legend, .label { font-size: var(--step-1); font-weight: 650; padding: 0; margin: 0 0 1.25rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .chips label { cursor: pointer; }
+  .chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .chips span { display: block; padding: 0.65rem 1rem; line-height: 1.3; font-size: 0.97rem; border: 1px solid var(--line); border-radius: 0 12px 0 12px; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+  .chips label:hover span { border-color: var(--ivory); }
+  .chips input:checked + span { background: var(--ivory); border-color: var(--ivory); color: var(--night); }
+  .chips input:focus-visible + span { outline: 2px solid var(--ivory); outline-offset: 3px; }
+  .lines label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; padding: 1.15rem 0 0; font-size: var(--step-2); letter-spacing: -0.022em; font-weight: 500; }
+  .lines input { flex: 1 1 14rem; min-width: 0; background: linear-gradient(var(--ivory), var(--ivory)) 0 100% / 0 2px no-repeat; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0.2rem 0 0.55rem; font-size: 0.78em; font-weight: 450; transition: background-size 0.6s var(--out); }
+  .lines input:focus { outline: 0; background-size: 100% 2px; }
+  .lines input::placeholder { color: #847b70; }
+  .note { background: linear-gradient(160deg, #f6f0e7, #ded3c3); color: var(--night); padding: clamp(1.5rem, 3vw, 2.5rem); border-radius: 0 2.5rem 0 2.5rem; min-height: 18rem; box-shadow: 0 40px 60px -40px #000; }
+  .note [data-preview] { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+  .status { margin-top: 1rem; min-height: 1.6em; color: var(--stone); }
+  :global(html:not(.js)) .actions { display: none; }
+  @media (min-width: 66rem) {
+    .enquiry { grid-template-columns: 1.3fr 1fr; gap: clamp(4rem, 7vw, 8rem); }
+    .side { position: sticky; top: 7rem; align-self: start; }
+  }
+</style>
+
+<script>
+  import { composeNote, fields, load, mailtoHref, save, type Brief } from '../../lib/brief';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-enquiry]')) {
+    const preview = form.querySelector<HTMLElement>('[data-preview]')!;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const empty = preview.textContent!;
+    const notes = JSON.parse(form.dataset.notes!) as Record<string, string>;
+    const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+    const boxes = [...form.querySelectorAll<HTMLInputElement>('[data-symptom]')];
+
+    let brief: Brief = load();
+    const render = () => (preview.textContent = composeNote(brief, notes) || empty);
+    const fill = () => {
+      for (const f of fields) input(f).value = brief[f];
+      for (const box of boxes) box.checked = brief.symptoms.includes(box.value);
+      render();
+    };
+    const read = () => {
+      for (const f of fields) brief[f] = input(f).value;
+      brief.symptoms = boxes.filter((b) => b.checked).map((b) => b.value);
+      save(brief);
+      render();
+      status.textContent = '';
+      dispatchEvent(new CustomEvent('brief:change', { detail: form }));
+    };
+    form.addEventListener('input', read);
+    addEventListener('brief:change', (e) => { if ((e as CustomEvent).detail !== form) { brief = load(); fill(); } });
+    addEventListener('pageshow', () => { brief = load(); fill(); });
+    fill();
+
+    const note = () => {
+      const text = composeNote(brief, notes);
+      if (!text) { status.textContent = 'Fill in a line or pick something familiar first.'; input('business').focus(); }
+      return text;
+    };
+
+    form.querySelector('[data-download]')!.addEventListener('click', () => {
+      const text = note();
+      if (!text) return;
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      Object.assign(document.createElement('a'), { href: url, download: 'my-note.txt' }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      status.textContent = 'Downloaded. It has not been sent to anyone.';
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = note();
+      if (!text) return;
+      const { mode, endpoint, email } = form.dataset;
+      if (mode === 'email') {
+        location.href = mailtoHref(email!, text);
+        status.textContent = 'Your email app should open with the note. It is not sent until you press send there.';
+      } else if (mode === 'endpoint') {
+        status.textContent = 'Sending…';
+        try {
+          const reply = await fetch(endpoint!, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ ...brief, note: text }) });
+          if (!reply.ok) throw new Error(String(reply.status));
+          status.textContent = 'Sent. Your note is on its way.';
+        } catch {
+          status.textContent = `It did not send. ${email ? `Write to ${email}, or download` : 'Download'} the note and try again later.`;
+        }
+      } else {
+        try {
+          await navigator.clipboard.writeText(text);
+          status.textContent = 'Copied. Nothing has been sent: this site does not have an enquiry address yet.';
+        } catch {
+          status.textContent = 'Copying was blocked. Download the note instead.';
+        }
+      }
+    });
+  }
+</script>

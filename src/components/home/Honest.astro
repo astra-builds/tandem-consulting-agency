@@ -1,0 +1,38 @@
+---
+import Report from '../ui/Report.astro';
+import { holdUsTo } from '../../content/method';
+---
+<section class="section honest" data-tone="ivory">
+  <div class="head split">
+    <h2 class="title" data-lines>We are new, so you will not find borrowed numbers here.</h2>
+    <p class="lead">No wall of logos and no recycled case studies. Judge us on what you can check: how we think and what you would get.</p>
+  </div>
+  <div class="grid">
+    <div>
+      <h3>What you can hold us to</h3>
+      <ul>
+        {holdUsTo.map((h) => <li data-promise><h4>{h.title}</h4><p>{h.body}</p></li>)}
+      </ul>
+    </div>
+    <Report />
+  </div>
+</section>
+
+<style>
+  .honest { padding-top: 0; overflow: clip; }
+  .grid { display: grid; gap: 4rem; align-items: start; }
+  h3 { font-size: var(--step-1); font-weight: 650; padding-bottom: 1.5rem; }
+  li { border-top: 1px solid var(--line); padding: 1.5rem 0; }
+  h4 { margin: 0; font-size: var(--step-2); font-weight: 500; letter-spacing: -0.022em; line-height: 1.1; }
+  li p { margin-top: 0.5rem; color: var(--muted); max-width: 38ch; }
+  @media (min-width: 62rem) { .grid { grid-template-columns: 1fr 1.05fr; gap: clamp(3rem, 7vw, 8rem); } }
+</style>
+
+<script>
+  import { gsap, moving } from '../../lib/motion/core';
+  if (moving) {
+    for (const li of document.querySelectorAll('[data-promise]')) {
+      gsap.from(li.children, { x: -50, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: li, start: 'top 90%', once: true } });
+    }
+  }
+</script>

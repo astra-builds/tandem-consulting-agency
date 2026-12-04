@@ -1,0 +1,131 @@
+---
+import Edge from '../ui/Edge.astro';
+import { stages } from '../../content/path';
+// each step starts at the height the last one reached
+const rise = (i: number) => (i < 0 ? 6 : 20 + i * 17);
+---
+<section class="section path" data-tone="night" data-path>
+  <Edge />
+  <div class="view">
+    <div class="top">
+      <h2 data-lines>Money goes missing in five places.</h2>
+      <ol class="meter" aria-hidden="true">{stages.map(() => <li><i></i></li>)}</ol>
+    </div>
+    <div class="track" data-track>
+      {stages.map((s, i) => (
+        <article class="stop" data-stop>
+          <div class="text">
+            <h3>{s.title}</h3>
+            <p class="ask">{s.ask}</p>
+            <div class="cols">
+              <div>
+                <h4>Where it slips</h4>
+                <ul>{s.leaks.map((l) => <li>{l}</li>)}</ul>
+              </div>
+              <div>
+                <h4>What we read</h4>
+                <p>{s.data}</p>
+              </div>
+            </div>
+          </div>
+          <svg class="step" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <!-- one shared light across all steps, so the climb has no seams and gets brighter -->
+              <linearGradient id={`lit-${i}`} gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="100">
+                <stop offset="0" stop-color="#f1e9de" /><stop offset="0.5" stop-color="#c3b8aa" /><stop offset="0.8" stop-color="#6d655c" /><stop offset="1" stop-color="#14110f" />
+              </linearGradient>
+              <linearGradient id={`dim-${i}`} gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="100">
+                <stop offset="0" stop-color="#3d3833" /><stop offset="1" stop-color="#121110" />
+              </linearGradient>
+            </defs>
+            {[`dim-${i}`, `lit-${i}`].map((fill, k) => (
+              <path class={k ? 'lit' : 'dim'} fill={`url(#${fill})`} d={`M0 101V${100 - rise(i - 1)}H70Q100 ${100 - rise(i - 1)} 122 ${100 - rise(i - 1) - 3.5}L190 ${100 - rise(i) + 3.5}Q212 ${100 - rise(i)} 242 ${100 - rise(i)}H1001V101Z`} />
+            ))}
+          </svg>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .path { padding-inline: 0; padding-bottom: 0; }
+  .top { padding: 0 var(--gutter); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; }
+  .top h2 { font-size: var(--step-2); }
+  .meter { display: none; gap: 0.4rem; }
+  .meter li { width: clamp(1.75rem, 4vw, 3.5rem); height: 3px; background: var(--line); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--ivory); transform: scaleX(0); transform-origin: 0 50%; }
+  .stop { position: relative; display: flex; flex-direction: column; }
+  .text { padding: clamp(2.5rem, 6vh, 4rem) var(--gutter) 2rem; }
+  h3 { font-size: var(--step-3); }
+  .ask { margin-top: 0.9rem; font-size: var(--step-1); color: var(--stone); max-width: 32ch; line-height: 1.35; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.75rem 3rem; margin-top: clamp(1.75rem, 4vh, 2.75rem); max-width: 46rem; }
+  h4 { margin: 0 0 0.8rem; font-size: 1rem; font-weight: 700; }
+  .cols li, .cols p { border-top: 1px solid var(--line); padding: 0.75rem 0; line-height: 1.45; }
+  .step { width: 100%; height: 8rem; margin-top: auto; }
+  .lit { opacity: 0; transition: opacity 0.8s var(--out); }
+  .on .lit { opacity: 1; }
+  /* drop the unlit copy afterwards, or its edge shows as a hairline between steps */
+  .dim { transition: opacity 0.01s; }
+  .on .dim { opacity: 0; transition-delay: 0.8s; }
+  :global(html:not(.motion)) .lit { opacity: 1; }
+
+  @media (min-width: 62rem) and (min-height: 38rem) {
+    :global(html.motion) .path { height: 520svh; padding-block: 0; }
+    :global(html.motion) .view { position: sticky; top: 0; height: 100svh; overflow: clip; display: flex; flex-direction: column; padding-top: max(6rem, 12vh); }
+    :global(html.motion) .meter { display: flex; padding-bottom: 0.6rem; }
+    :global(html.motion) .track { flex: 1; display: flex; width: max-content; align-items: stretch; will-change: transform; }
+    :global(html.motion) .stop { width: 66vw; }
+    :global(html.motion) .stop:last-child { width: 100vw; }
+    :global(html.motion) .text { padding-top: clamp(1.5rem, 5vh, 4rem); position: relative; z-index: 1; }
+    :global(html.motion) .step { position: absolute; left: -1px; right: 0; width: calc(100% + 1px); bottom: 0; height: 34svh; transform-origin: bottom; }
+    :global(html.motion) h3 { font-size: min(var(--step-3), 9.5vh); }
+    :global(html.motion) .cols { margin-top: clamp(1rem, 3.5vh, 2.75rem); max-width: max(46rem, 50vw); }
+    :global(html.motion) .cols li, :global(html.motion) .cols p { padding-block: min(0.85rem, 1.2vh); font-size: min(max(1.05rem, 1.12vw), 2.3vh); }
+    :global(html.motion) h4 { font-size: min(max(1rem, 1.05vw), 2.3vh); }
+    :global(html.motion) .ask { font-size: min(var(--step-1), 3.1vh); }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, moving, clamp } from '../../lib/motion/core';
+  const section = document.querySelector<HTMLElement>('[data-path]');
+  if (section && moving) {
+    const track = section.querySelector<HTMLElement>('[data-track]')!;
+    const stops = [...section.querySelectorAll<HTMLElement>('[data-stop]')];
+    const bars = [...section.querySelectorAll<HTMLElement>('.meter i')];
+    const mm = gsap.matchMedia();
+
+    mm.add('(min-width: 62rem) and (min-height: 38rem)', () => {
+      const distance = () => track.scrollWidth - innerWidth;
+      const slide = gsap.to(track, {
+        x: () => -distance(), ease: 'none',
+        scrollTrigger: {
+          trigger: section, start: 'top top', end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true,
+          onUpdate: ({ progress }) => {
+            const place = progress * (stops.length - 1);
+            stops.forEach((s, i) => s.classList.toggle('on', i <= Math.round(place)));
+            bars.forEach((b, i) => (b.style.transform = `scaleX(${clamp(place - i + 1)})`));
+          },
+        },
+      });
+      stops[0].classList.add('on');
+      bars[0].style.transform = 'scaleX(1)';
+      stops.forEach((stop, i) => {
+        if (!i) return;
+        const ride = { containerAnimation: slide, trigger: stop, start: 'left 100%', end: 'left 30%', scrub: true };
+        gsap.from(stop.querySelector('.step'), { scaleY: 0.25, ease: 'none', scrollTrigger: ride });
+        gsap.from(stop.querySelectorAll('h3, .ask, .cols > div'), { x: (n) => 120 + n * 60, opacity: 0, ease: 'none', stagger: 0.04, scrollTrigger: { ...ride, end: 'left 38%' } });
+      });
+      gsap.from(stops[0].querySelector('.step'), { scaleY: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: section, start: 'top 45%', once: true } });
+      return () => stops.forEach((s) => s.classList.remove('on'));
+    });
+
+    mm.add('(max-width: 61.99rem), (max-height: 37.99rem)', () => {
+      for (const stop of stops) {
+        ScrollTrigger.create({ trigger: stop, start: 'bottom 92%', onToggle: (s) => stop.classList.toggle('on', s.isActive || s.progress === 1), end: 'max' });
+        gsap.from(stop.querySelector('.step'), { scaleY: 0.1, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: stop, start: 'center 85%', end: 'bottom 70%', scrub: true } });
+      }
+    });
+  }
+</script>

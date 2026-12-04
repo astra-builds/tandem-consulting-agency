@@ -1,0 +1,17 @@
+export const stages = [
+  { title: 'Getting found', ask: 'Can the people ready to buy actually find you?',
+    leaks: ['Searches your buyers make that you do not show up for', 'Ad money going to clicks that were never going to buy'],
+    data: 'Search data, ad accounts, website analytics' },
+  { title: 'Getting chosen', ask: 'When they find you, why do they pick someone else?',
+    leaks: ['A website that explains the company instead of answering the buyer', 'Enquiries that wait too long for a reply'],
+    data: 'Enquiry logs, reply times, lost quotes' },
+  { title: 'Getting paid', ask: 'Does a yes turn into money, at the right price?',
+    leaks: ['Discounts given out of habit', 'Work finished and invoiced late, or not at all'],
+    data: 'Quotes, invoices, price lists, payment dates' },
+  { title: 'Getting them back', ask: 'What happens to a customer after the first sale?',
+    leaks: ['No reason or reminder to buy again', 'Happy customers nobody asks for a referral'],
+    data: 'Sales history, customer list, reviews' },
+  { title: 'Keeping it', ask: 'How much of each sale survives the way you work?',
+    leaks: ['The same details typed into three systems', 'Products or customers that cost more than they earn'],
+    data: 'Margins, hours spent, software and supplier costs' },
+] as const;

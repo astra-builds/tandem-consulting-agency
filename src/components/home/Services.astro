@@ -1,0 +1,54 @@
+---
+import Edge from '../ui/Edge.astro';
+import { services } from '../../content/services';
+---
+<section class="section services" data-tone="night" data-services>
+  <Edge />
+  <div class="head split">
+    <h2 class="title" data-lines>What we do about it.</h2>
+    <p class="lead">Eight ways to move money. Most businesses need a few of them, in the right order.</p>
+  </div>
+  <ul>
+    {services.map((s) => (
+      <li>
+        <a href={`/what-we-fix#${s.id}`}>
+          <span class="sheet" aria-hidden="true"></span>
+          <span class="name">{s.name}</span>
+          <span class="short">{s.short}</span>
+          <svg class="go" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38 38 10M16 10H38V32" /></svg>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  ul { border-top: 1px solid var(--line); }
+  li { border-bottom: 1px solid var(--line); }
+  a { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem 2rem; padding: clamp(1.4rem, 3vh, 2.1rem) 0; text-decoration: none; transition: color 0.4s var(--out); }
+  .sheet { position: absolute; inset: -1px calc(-1 * var(--gutter)); z-index: -1; background: var(--ivory); clip-path: polygon(0 100%, 0 100%, -8% 100%, -8% 100%); transition: clip-path 0.65s var(--out); }
+  .name { font-size: var(--step-3); line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; transition: translate 0.6s var(--out); overflow-wrap: anywhere; }
+  .short { grid-column: 1; color: var(--stone); line-height: 1.4; max-width: 32ch; transition: color 0.4s; }
+  .go { grid-column: 2; grid-row: 1 / span 2; width: clamp(1.6rem, 3.4vw, 3rem); fill: none; stroke: currentColor; stroke-width: 2.4; transition: rotate 0.6s var(--out); }
+  a:hover, a:focus-visible { color: var(--night); }
+  a:focus-visible { outline-color: var(--ivory); }
+  a:hover .sheet, a:focus-visible .sheet { clip-path: polygon(0 -5%, 112% -5%, 100% 100%, -8% 100%); }
+  a:hover .short, a:focus-visible .short { color: var(--umber); }
+  a:hover .name, a:focus-visible .name { translate: 1.25rem 0; }
+  a:hover .go, a:focus-visible .go { rotate: 45deg; }
+  @media (min-width: 62rem) {
+    a { grid-template-columns: 1.5fr 1fr auto; }
+    .short { grid-column: 2; }
+    .go { grid-column: 3; grid-row: 1; }
+  }
+</style>
+
+<script>
+  import { gsap, moving } from '../../lib/motion/core';
+  if (moving) {
+    document.querySelectorAll('[data-services] li').forEach((row, i) => {
+      gsap.from(row.querySelector('.name'), { xPercent: i % 2 ? 16 : -16, ease: 'none', scrollTrigger: { trigger: row, start: 'top bottom', end: 'top 62%', scrub: 0.5 } });
+      gsap.from(row.querySelectorAll('.short, .go'), { opacity: 0, ease: 'none', scrollTrigger: { trigger: row, start: 'top 94%', end: 'top 70%', scrub: true } });
+    });
+  }
+</script>

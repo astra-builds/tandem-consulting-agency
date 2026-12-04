@@ -1,0 +1,29 @@
+---
+import Logo from './Logo.astro';
+import { nav, primaryAction, site } from '../../config/site';
+---
+<footer class="foot" data-tone="night">
+  <div class="top">
+    <p class="claim">We exist to make<br />businesses more money.</p>
+    <nav aria-label="Footer">
+      <ul>{[...nav, primaryAction].map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
+    </nav>
+  </div>
+  <div class="giant" data-giant aria-hidden="true"><Logo /></div>
+  <div class="base">
+    <p>© {new Date().getFullYear()} {site.name}</p>
+    {site.enquiryEmail && <a href={`mailto:${site.enquiryEmail}`}>{site.enquiryEmail}</a>}
+    <a href="#main">Back to top</a>
+  </div>
+</footer>
+<style>
+  .foot { background: var(--night); color: var(--ivory); padding: var(--space) var(--gutter) 2rem; overflow: clip; border-top: 1px solid var(--line); }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3rem; }
+  .claim { font-size: var(--step-2); line-height: 1.15; letter-spacing: -0.02em; font-weight: 500; }
+  ul { display: grid; gap: 0.5rem; }
+  a { text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+  .giant { margin: clamp(4rem, 12vh, 8rem) 0 3rem; --logo-size: calc((100vw - 2 * var(--gutter) - 1.5vw) / 10.5); }
+  .giant :global(.sr-only) { display: none; }
+  .base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; color: var(--stone); font-size: 0.95rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+</style>

@@ -1,0 +1,68 @@
+---
+import Planes from './Planes.astro';
+interface Props { title: string; lead: string }
+const { title, lead } = Astro.props;
+---
+<section class="intro-page" data-opening data-tone="night" data-page-intro>
+  <div class="art" data-art><Planes id="page" /></div>
+  <div class="words">
+    <h1 data-title>{title}</h1>
+    <p data-lead>{lead}</p>
+  </div>
+</section>
+
+<style>
+  .intro-page { position: relative; overflow: clip; background: var(--night); color: var(--ivory); min-height: max(38rem, 92svh); display: flex; align-items: flex-end; padding: 9rem var(--gutter) clamp(3.5rem, 11vh, 8rem); }
+  .art { position: absolute; inset: 0; }
+  .words { position: relative; display: grid; gap: 1.75rem; }
+  h1 { font-size: min(var(--step-4), 13vh); line-height: 1.01; letter-spacing: -0.035em; max-width: 11ch; }
+  p { font-size: var(--step-1); line-height: 1.45; color: #cbc2b6; max-width: 32ch; }
+  :global(html.anim) .words, :global(html.anim) .art { opacity: 0; }
+  @media (max-width: 56rem) { .art { bottom: 22%; left: -30vw; opacity: 0.55; } }
+</style>
+
+<script>
+  import { gsap, SplitText, moving, finePointer } from '../../lib/motion/core';
+  const section = document.querySelector<HTMLElement>('[data-page-intro]')!;
+  const root = document.documentElement;
+  if (moving && root.classList.contains('motion')) {
+    const arriving = root.classList.contains('arriving') || root.classList.contains('arrived');
+    document.fonts.ready.then(() => {
+      const at = arriving ? 0.45 : 0.1;
+      const art = section.querySelector<HTMLElement>('[data-art]')!;
+      const planes = [...art.querySelectorAll<HTMLElement>('[data-plane]')];
+      const from: Record<string, [number, number]> = { a: [380, -380], b: [-420, 420], c: [300, 300] };
+      const split = SplitText.create(section.querySelector('[data-title]'), { type: 'lines', mask: 'lines', linesClass: 'ln' });
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      planes.forEach((plane, i) => {
+        const [x, y] = from[plane.dataset.plane!];
+        tl.from(plane.children, { x, y, opacity: 0, duration: 1.8 }, at + i * 0.12);
+        tl.fromTo(plane.querySelector('.edge'), { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.8, ease: 'power3.inOut' }, at + 0.3 + i * 0.12);
+      });
+      tl.from(split.lines, { yPercent: 115, rotate: 4, transformOrigin: '0 100%', duration: 1.35, stagger: 0.1 }, at + 0.15)
+        .from(section.querySelector('[data-lead]'), { y: 40, opacity: 0, duration: 1.1 }, at + 0.6)
+        .add(() => split.revert());
+      gsap.set([art, section.querySelector('.words')], { opacity: (_, el) => (el === art && innerWidth <= 896 ? 0.55 : 1) });
+      root.classList.remove('anim');
+
+      planes.forEach((plane) => {
+        const depth = Number(plane.dataset.depth);
+        const key = plane.dataset.plane;
+        gsap.to(plane, { x: key === 'b' ? depth * 3 : depth * 8, y: key === 'c' ? depth * 6 : -depth * 6, ease: 'none', scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: true } });
+        if (!finePointer) return;
+        const face = plane.querySelector('.face');
+        const x = gsap.quickTo(face, 'xPercent', { duration: 1.2, ease: 'power3.out' });
+        const y = gsap.quickTo(face, 'yPercent', { duration: 1.2, ease: 'power3.out' });
+        const lamp = plane.querySelector<SVGRadialGradientElement>('[data-lamp]')!;
+        const svg = plane.querySelector<SVGSVGElement>('.face')!;
+        section.addEventListener('pointermove', (e) => {
+          x((e.clientX / innerWidth - 0.5) * depth * 0.06);
+          y((e.clientY / innerHeight - 0.5) * depth * 0.06);
+          const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+          lamp.setAttribute('cx', at.x.toFixed(0));
+          lamp.setAttribute('cy', at.y.toFixed(0));
+        });
+      });
+    });
+  } else root.classList.remove('anim');
+</script>

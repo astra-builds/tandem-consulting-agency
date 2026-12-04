@@ -1,0 +1,84 @@
+---
+import '@fontsource-variable/urbanist';
+import fontUrl from '@fontsource-variable/urbanist/files/urbanist-latin-wght-normal.woff2?url';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import Header from '../components/ui/Header.astro';
+import Footer from '../components/ui/Footer.astro';
+import Logo from '../components/ui/Logo.astro';
+import { site } from '../config/site';
+
+interface Props { title?: string; description?: string; tone?: 'night' | 'ivory'; home?: boolean }
+const { title, description = site.description, tone = 'night', home = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: we make businesses more money`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline define:vars={{ home }}>
+      // Decide, before first paint, which entrance this visit gets.
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('js');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        root.classList.add('motion', 'anim');
+        var get = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+        var set = function (k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} };
+        if (get('tc-wipe')) { set('tc-wipe', null); root.classList.add('arriving'); }
+        else if (home && !get('tc-intro') && !location.hash) root.classList.add('intro');
+        // never leave content hidden if the scripts do not arrive
+        setTimeout(function () { root.classList.remove('anim', 'arriving'); if (!window.__alive) root.classList.remove('intro', 'motion'); }, 4000);
+      })();
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0c0b0a" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header tone={tone} home={home} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <div class="wipe" aria-hidden="true"><i></i><i></i><i><Logo /></i></div>
+    <div class="grain" aria-hidden="true"></div>
+    <script>
+      import '../lib/motion/site';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* page changes: three bent sheets rise through the screen */
+  .wipe { position: fixed; inset: 0; z-index: 150; pointer-events: none; overflow: clip; visibility: hidden; }
+  .wipe i {
+    position: absolute; left: 0; right: 0; top: -14vh; height: 128vh; translate: 0 130vh; display: grid; place-items: center;
+    clip-path: polygon(0 14vh, 36vw 14vh, 50vw 0, 100% 0, 100% calc(100% - 14vh), 50vw calc(100% - 14vh), 36vw 100%, 0 100%);
+  }
+  .wipe i:nth-child(1) { background: var(--ivory); }
+  .wipe i:nth-child(2) { background: var(--smoke); }
+  .wipe i:nth-child(3) { background: var(--night); color: var(--ivory); --logo-size: clamp(1.2rem, 2.4vw, 2rem); }
+  html.leaving .wipe, html.arriving .wipe, html.arrived .wipe { visibility: visible; }
+  html.leaving .wipe i { translate: 0 0; transition: translate 0.62s var(--swing); }
+  html.leaving .wipe i:nth-child(2) { transition-delay: 0.07s; }
+  html.leaving .wipe i:nth-child(3) { transition-delay: 0.14s; }
+  html.arriving .wipe i { translate: 0 0; }
+  html.arrived .wipe i { translate: 0 -130vh; transition: translate 0.8s var(--swing); }
+  html.arrived .wipe i:nth-child(3) { transition-delay: 0s; }
+  html.arrived .wipe i:nth-child(2) { transition-delay: 0.08s; }
+  html.arrived .wipe i:nth-child(1) { transition-delay: 0.15s; }
+
+  /* fine grain keeps the long soft gradients from banding */
+  .grain {
+    position: fixed; inset: 0; z-index: 140; pointer-events: none; opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+</style>

@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import PageIntro from '../components/ui/PageIntro.astro';
+import Edge from '../components/ui/Edge.astro';
+import Closing from '../components/ui/Closing.astro';
+import { holdUsTo } from '../content/method';
+
+const refuse = [
+  { no: 'Reports full of likes, views and impressions.', yes: 'If a figure cannot be tied to money, it does not lead the page.' },
+  { no: 'A long list of everything you could do.', yes: 'You get an order: what pays first, what waits and what to skip.' },
+  { no: 'Selling you a tool before we understand the job.', yes: 'The process comes first. Software only if it earns its cost.' },
+  { no: 'Advice that stops at the slide.', yes: 'We stay to help put the change into the business.' },
+];
+---
+<Base title="Why us" description="A new consultancy with one measure: whether your business makes more money.">
+  <PageIntro title="One measure: did you make more?" lead="We are a new firm. Here is what we stand on instead of a trophy wall." />
+  <section class="section refuse" data-tone="ivory">
+    <Edge />
+    <div class="head split">
+      <h2 class="title" data-lines>What we will not do, and what we do instead.</h2>
+      <p class="lead">Easy to check, from the first conversation on.</p>
+    </div>
+    <ul>
+      {refuse.map((r) => <li data-pair><p class="no"><span>{r.no}</span></p><p class="yes">{r.yes}</p></li>)}
+    </ul>
+  </section>
+  <section class="section stand" data-tone="night">
+    <Edge flip />
+    <h2 class="title" data-lines>What you can hold us to.</h2>
+    <ul>{holdUsTo.map((h) => <li data-stand><h3>{h.title}</h3><p>{h.body}</p></li>)}</ul>
+  </section>
+  <Closing form={false} />
+</Base>
+
+<style>
+  .refuse li { display: grid; gap: 1rem 4rem; padding: clamp(1.75rem, 5vh, 3rem) 0; border-top: 1px solid var(--line); }
+  .no { font-size: var(--step-2); line-height: 1.15; letter-spacing: -0.022em; color: var(--umber); font-weight: 500; }
+  .no span { background: linear-gradient(var(--night), var(--night)) 0 58% / var(--strike, 100%) 2px no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .yes { font-size: var(--step-1); line-height: 1.35; font-weight: 600; }
+  .stand ul { display: grid; gap: 1.25rem; margin-top: 3.5rem; }
+  .stand li { padding: clamp(1.75rem, 3vw, 2.75rem); min-height: 15rem; display: grid; align-content: space-between; gap: 2rem; border-radius: 0 2.5rem 0 2.5rem; background: linear-gradient(150deg, #2c2824, #131110 65%); }
+  h3 { font-size: var(--step-2); font-weight: 500; }
+  .stand p { color: var(--stone); max-width: 34ch; }
+  @media (min-width: 58rem) {
+    .refuse li { grid-template-columns: 1.2fr 1fr; align-items: center; }
+    .stand ul { grid-template-columns: 1fr 1fr; }
+    .stand li:nth-child(even) { translate: 0 3rem; }
+    .stand { padding-bottom: calc(var(--space) + 3rem); }
+  }
+</style>
+
+<script>
+  import { gsap, moving } from '../lib/motion/core';
+  if (moving) {
+    for (const pair of document.querySelectorAll('[data-pair]')) {
+      const tl = gsap.timeline({ scrollTrigger: { trigger: pair, start: 'top 85%', end: 'top 45%', scrub: 0.4 } });
+      tl.fromTo(pair.querySelector('.no span'), { '--strike': '0%' }, { '--strike': '100%', ease: 'none' })
+        .from(pair.querySelector('.yes'), { x: 90, opacity: 0, ease: 'power2.out' }, 0.25);
+    }
+    for (const card of document.querySelectorAll('[data-stand]')) {
+      gsap.from(card, { y: 110, rotate: 3, opacity: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: card, start: 'top 92%', once: true } });
+    }
+  }
+</script>

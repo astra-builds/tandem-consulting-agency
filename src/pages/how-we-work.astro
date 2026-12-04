@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import PageIntro from '../components/ui/PageIntro.astro';
+import Edge from '../components/ui/Edge.astro';
+import Stages from '../components/home/Stages.astro';
+import Report from '../components/ui/Report.astro';
+import Closing from '../components/ui/Closing.astro';
+
+const first = [
+  { title: 'You tell us what is bothering you', body: 'In your words. No preparation and no slides.' },
+  { title: 'We ask how money moves', body: 'What you sell, how buyers find you, how you get paid and who comes back.' },
+  { title: 'We say what we would look at', body: 'And whether we think we can help. If not, we will tell you.' },
+];
+---
+<Base title="How we work" description="Diagnose, plan, build and compound: how we find where money is slipping and put it right.">
+  <PageIntro title="No mystery about the work." lead="Here is what happens, in what order, and what ends up in your hands." />
+  <Stages />
+  <section class="section proof" data-tone="night">
+    <Edge flip />
+    <div class="grid">
+      <div>
+        <h2 class="title" data-lines>The first conversation.</h2>
+        <ol>{first.map((f) => <li data-first><h3>{f.title}</h3><p>{f.body}</p></li>)}</ol>
+      </div>
+      <Report />
+    </div>
+  </section>
+  <Closing form={false} />
+</Base>
+
+<style>
+  .grid { display: grid; gap: 4rem; align-items: center; }
+  ol { margin-top: 2.5rem; counter-reset: step; }
+  li { counter-increment: step; display: grid; grid-template-columns: 3rem 1fr; padding: 1.6rem 0; border-top: 1px solid var(--line); }
+  li::before { content: counter(step); font-size: var(--step-2); line-height: 1; }
+  h3 { font-size: var(--step-1); font-weight: 600; }
+  li p { grid-column: 2; margin-top: 0.5rem; color: var(--muted); max-width: 40ch; }
+  .proof :global(.paper) { box-shadow: 0 0 0 1px var(--line), 0 50px 90px -40px #000; }
+  @media (min-width: 62rem) { .grid { grid-template-columns: 1fr 1.05fr; gap: clamp(3rem, 7vw, 8rem); } }
+</style>
+
+<script>
+  import { gsap, moving } from '../lib/motion/core';
+  if (moving) {
+    for (const item of document.querySelectorAll('[data-first]')) {
+      gsap.from(item, { x: -70, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: item, start: 'top 90%', once: true } });
+    }
+  }
+</script>

@@ -1,0 +1,266 @@
+---
+import Planes from '../ui/Planes.astro';
+import Logo from '../ui/Logo.astro';
+import { primaryAction } from '../../config/site';
+---
+<section class="hero" data-hero data-opening data-tone="night">
+  <div class="stage" data-stage data-head="night">
+    <div class="art"><Planes id="hero" /></div>
+    <div class="veil" aria-hidden="true"></div>
+    <div class="copy" data-copy>
+      <h1>
+        <span class="line"><span>We make </span></span>
+        <span class="line"><span>businesses </span></span>
+        <span class="line"><span>more money.</span></span>
+      </h1>
+      <div class="act">
+        <a class="btn" href={primaryAction.href} data-magnetic>{primaryAction.label}</a>
+        <p>We find where yours is slipping away, fix it, and then go after more.</p>
+      </div>
+    </div>
+    <div class="flood" data-flood>
+      <p class="bridge" data-bridge>First, we find out where your money goes.</p>
+    </div>
+  </div>
+  <div class="intro" data-intro aria-hidden="true">
+    <i class="half upper"></i><i class="half lower"></i>
+    <div class="seal"><Logo /></div>
+  </div>
+</section>
+
+<style>
+  .hero { position: relative; background: var(--night); color: var(--ivory); }
+  :global(html.motion) .hero { height: 260svh; }
+  .stage { position: sticky; top: 0; height: 100svh; min-height: 36rem; overflow: clip; }
+  :global(html:not(.motion)) .stage { position: relative; }
+  .art { position: absolute; inset: 0; }
+  .veil { display: none; }
+  .copy { position: absolute; inset: 0; pointer-events: none; }
+  h1 { position: absolute; left: var(--gutter); top: 21vh; font-size: min(7.7vw, 13.6vh); line-height: 1.01; letter-spacing: -0.03em; }
+  .line { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+  .line > span { display: block; white-space: nowrap; transform-origin: 0 100%; }
+  .act { position: absolute; left: var(--gutter); bottom: 8.5vh; display: flex; align-items: center; gap: clamp(1.75rem, 3.8vw, 3.5rem); pointer-events: auto; }
+  .act p { max-width: 21rem; font-size: clamp(1.05rem, 0.7rem + 0.65vw, 1.3rem); line-height: 1.5; color: #cbc2b6; }
+
+  .flood { position: absolute; inset: 0; background: var(--ivory); color: var(--night); opacity: 0; visibility: hidden; display: grid; place-content: center; padding: 0 var(--gutter); pointer-events: none; }
+  .bridge { font-size: var(--step-4); line-height: 1.02; letter-spacing: -0.035em; font-weight: 500; max-width: 13ch; text-align: center; text-wrap: balance; }
+  :global(html:not(.motion)) .flood { display: none; }
+
+  /* hidden until the entrance script takes over; the layout script lifts this if it never does */
+  :global(html.anim) .copy, :global(html.anim) .art { opacity: 0; }
+
+  .intro { position: fixed; inset: 0; z-index: 130; display: none; overflow: clip; }
+  :global(html.intro) .intro { display: block; }
+  .half { position: absolute; inset: 0; background: var(--night); }
+  .upper { clip-path: polygon(0 0, 100.2% 0, 0 100.2%); }
+  .lower { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .seal { position: absolute; inset: 0; display: grid; place-items: center; --logo-size: clamp(1.7rem, 4.2vw, 3.6rem); }
+  .seal :global(.logo-mark), .seal :global(.logo-mark path) { overflow: visible; }
+
+  @media (max-aspect-ratio: 1/1) {
+    .art { top: 39svh; bottom: auto; height: 45svh; left: -42vw; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24%); mask-image: linear-gradient(to bottom, transparent, #000 24%); }
+    h1 { top: max(6.5rem, 13svh); font-size: min(15.4vw, 9.2svh); }
+    .veil { display: block; position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, var(--night) 42%, transparent); }
+    .act { right: var(--gutter); bottom: max(1.75rem, 4svh); flex-direction: column-reverse; align-items: stretch; gap: 1.25rem; }
+    .act p { max-width: 24rem; }
+    .act .btn { width: 100%; max-width: 28rem; }
+  }
+  @media (orientation: landscape) and (max-height: 34rem) {
+    .stage { min-height: 100svh; }
+    h1 { top: 5.5rem; font-size: 12vh; }
+    .act { bottom: 1.25rem; }
+    .act p { display: none; }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, SplitText, moving, finePointer, span } from '../../lib/motion/core';
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+  const root = document.documentElement;
+
+  if (moving && root.classList.contains('motion')) start();
+  else root.classList.remove('anim', 'intro');
+
+  function start() {
+    const stage = hero.querySelector<HTMLElement>('[data-stage]')!;
+    const art = hero.querySelector<HTMLElement>('.art')!;
+    const copy = hero.querySelector<HTMLElement>('[data-copy]')!;
+    const flood = hero.querySelector<HTMLElement>('[data-flood]')!;
+    const bridge = hero.querySelector<HTMLElement>('[data-bridge]')!;
+    const planes = [...hero.querySelectorAll<HTMLElement>('[data-plane]')];
+    const shape = hero.querySelector<SVGPathElement>('[data-plane="b"] [data-shape]')!;
+    const intro = root.classList.contains('intro');
+    const arriving = root.classList.contains('arriving') || root.classList.contains('arrived');
+
+    /* entrance */
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    let at = arriving ? 0.45 : 0.1;
+    if (intro) {
+      try { sessionStorage.setItem('tc-intro', '1'); } catch {}
+      const seal = hero.querySelector<HTMLElement>('.seal')!;
+      tl.from(seal.querySelector('.blade-top'), { x: -620, y: 620, opacity: 0, duration: 1.05 }, 0.1)
+        .from(seal.querySelector('.blade-flag'), { x: 620, y: -620, opacity: 0, duration: 1.05 }, 0.22)
+        .from(seal.querySelector('.blade-stem'), { y: 760, opacity: 0, duration: 1.05 }, 0.34)
+        .from(seal.querySelector('.logo-word'), { clipPath: 'inset(0 100% 0 0)', duration: 0.9 }, 0.6)
+        .to(seal, { opacity: 0, scale: 1.12, duration: 0.4, ease: 'power2.in' }, 1.65)
+        .to(hero.querySelector('.upper'), { xPercent: -62, yPercent: -62, duration: 1.15, ease: 'expo.inOut' }, 1.8)
+        .to(hero.querySelector('.lower'), { xPercent: 62, yPercent: 62, duration: 1.15, ease: 'expo.inOut' }, 1.8)
+        .add(() => root.classList.remove('intro'), 2.95);
+      at = 2.15;
+      const skip = () => tl.timeScale(4);
+      for (const type of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(type, skip, { once: true, passive: true });
+    }
+    const from: Record<string, [number, number]> = { a: [380, -380], b: [-420, 420], c: [300, 300] };
+    planes.forEach((plane, i) => {
+      const [x, y] = from[plane.dataset.plane!];
+      tl.from(plane.children, { x, y, opacity: 0, duration: 1.9 }, at + i * 0.12);
+      tl.fromTo(plane.querySelector('.edge'), { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.8, ease: 'power3.inOut' }, at + 0.35 + i * 0.12);
+    });
+    tl.from(hero.querySelectorAll('.line > span'), { yPercent: 118, rotate: 5, duration: 1.4, stagger: 0.1 }, at + 0.15)
+      .from(hero.querySelectorAll('.act > *'), { y: 46, opacity: 0, duration: 1.1, stagger: 0.12 }, at + 0.65);
+    gsap.set([copy, art], { opacity: 1 });
+    root.classList.remove('anim');
+
+    /* the middle plane grows until it is the next page */
+    let words: Element[] = [];
+    document.fonts.ready.then(() => {
+      words = SplitText.create(bridge, { type: 'words' }).words;
+    });
+    const SAMPLES = 260;
+    const ANCHOR = { x: 1108, y: 506 }; // a point well inside the plane, in drawing units
+    let base: [number, number][] = [];
+    let pivot: [number, number] = [0, 0];
+    let reach = 1;
+    let W = 0, H = 0, scale = 1, ox = 0, oy = 0;
+
+    function measure() {
+      W = stage.clientWidth;
+      H = stage.clientHeight;
+      const w = art.offsetWidth, h = art.offsetHeight;
+      scale = Math.max(w / 1440, h / 860);
+      ox = art.offsetLeft + (w - 1440 * scale);
+      oy = art.offsetTop + (h - 860 * scale) / 2;
+      const length = shape.getTotalLength();
+      let inner = Infinity;
+      base = Array.from({ length: SAMPLES }, (_, i): [number, number] => {
+        const p = shape.getPointAtLength((i / SAMPLES) * length);
+        inner = Math.min(inner, Math.hypot(p.x - ANCHOR.x, p.y - ANCHOR.y));
+        return [ox + p.x * scale, oy + p.y * scale];
+      });
+      pivot = [ox + ANCHOR.x * scale, oy + ANCHOR.y * scale];
+      // how many times larger the plane must be before it hides every corner
+      const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - W / 2, y - H / 2) + Math.hypot(W / 2 - pivot[0], H / 2 - pivot[1]) * 0.5));
+      reach = (far / (inner * scale)) * 1.15;
+    }
+
+    const inside = (x: number, y: number, pts: [number, number][]) => {
+      let hit = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+      }
+      return hit;
+    };
+
+    let progress = 0, shown = 0;
+    const aim = { x: 0, y: 0, px: -1, py: -1 };
+    const eased = { x: 0, y: 0, lx: 0, ly: 0 };
+    ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom bottom', onUpdate: (self) => (progress = self.progress) });
+    ScrollTrigger.addEventListener('refresh', measure);
+    measure();
+
+    if (finePointer) {
+      addEventListener('pointermove', (e) => {
+        aim.x = e.clientX / innerWidth - 0.5;
+        aim.y = e.clientY / innerHeight - 0.5;
+        aim.px = e.clientX;
+        aim.py = e.clientY;
+      }, { passive: true });
+    }
+
+    const lamps = planes.map((p) => p.querySelector<SVGRadialGradientElement>('[data-lamp]')!);
+    const lampAt = planes.map((): [number, number] => [-9999, -9999]);
+    let head = 'night';
+    const header = document.querySelector<HTMLElement>('[data-header]')!;
+
+    function frame(time: number) {
+      const follow = 1 - Math.pow(0.001, gsap.ticker.deltaRatio() / 90);
+      eased.x += (aim.x - eased.x) * follow;
+      eased.y += (aim.y - eased.y) * follow;
+      shown += (progress - shown) * Math.min(1, follow * 2.6);
+      const p = Math.abs(progress - shown) < 0.0005 ? progress : shown;
+
+      // a light that follows the cursor, or wanders on its own
+      const stageBox = stage.getBoundingClientRect();
+      const tx = aim.px >= 0 ? aim.px - stageBox.left : W * (0.72 + 0.16 * Math.sin(time * 0.5));
+      const ty = aim.px >= 0 ? aim.py - stageBox.top : H * (0.52 + 0.16 * Math.cos(time * 0.37));
+      eased.lx += (tx - eased.lx) * follow * 1.6;
+      eased.ly += (ty - eased.ly) * follow * 1.6;
+
+      let bx = 0, by = 0;
+      planes.forEach((plane, i) => {
+        const depth = Number(plane.dataset.depth);
+        const key = plane.dataset.plane;
+        let x = eased.x * depth + Math.sin(time * 0.45 + i * 1.9) * depth * 0.16;
+        let y = eased.y * depth * 0.7 + Math.cos(time * 0.37 + i * 1.3) * depth * 0.16;
+        if (key === 'a') { x += p * W * 0.7; y -= p * H * 0.9; }
+        if (key === 'c') { x += p * W * 0.6; y += p * H * 0.9; }
+        if (key === 'b') { bx = x; by = y; }
+        plane.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+        const vx = (eased.lx - ox - x) / scale, vy = (eased.ly - oy - y) / scale;
+        // redrawing a plane is the costly part, so move its light only when it shows
+        if (Math.abs(vx - lampAt[i][0]) + Math.abs(vy - lampAt[i][1]) > 10) {
+          lampAt[i] = [vx, vy];
+          lamps[i].setAttribute('cx', vx.toFixed(0));
+          lamps[i].setAttribute('cy', vy.toFixed(0));
+        }
+      });
+
+      const gone = span(p, 0.02, 0.2);
+      copy.style.transform = `translate3d(0, ${(-p * H * 0.75).toFixed(1)}px, 0)`;
+      copy.style.opacity = String(1 - gone);
+      copy.style.visibility = gone >= 1 ? 'hidden' : '';
+
+      let lit = false;
+      let torn = false;
+      const fade = span(p, 0.05, 0.2);
+      flood.style.opacity = String(fade);
+      flood.style.visibility = fade > 0 ? 'visible' : 'hidden';
+      if (fade > 0) {
+        const t = span(p, 0.09, 0.56);
+        const k = t * t * (3 - 2 * t);
+        // a camera move into the lit surface: the shape keeps its own edges
+        const grow = Math.pow(reach, Math.pow(k, 1.25));
+        const cx = pivot[0] + (W / 2 - pivot[0]) * k * 0.5 + bx;
+        const cy = pivot[1] + (H / 2 - pivot[1]) * k * 0.5 + by;
+        const points = base.map(([x, y]): [number, number] => [cx + (x - pivot[0]) * grow, cy + (y - pivot[1]) * grow]);
+        flood.style.clipPath = t >= 1 ? 'none' : `polygon(${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`;
+        const left = t >= 1 || inside(90, 42, points);
+        const middle = t >= 1 || inside(W * 0.45, 42, points);
+        lit = left && middle;
+        torn = left !== middle;
+        words.forEach((word, i) => {
+          const w = span(p, 0.47 + i * 0.026, 0.64 + i * 0.026);
+          const e = 1 - Math.pow(1 - w, 3);
+          (word as HTMLElement).style.opacity = String(e);
+          (word as HTMLElement).style.transform = `translate3d(0, ${((1 - e) * 0.7).toFixed(3)}em, 0) rotate(${((1 - e) * 6).toFixed(2)}deg)`;
+        });
+      }
+      // while the edge is crossing the header, neither colour would read
+      header.classList.toggle('torn', torn && fade > 0.5);
+      const nextHead = lit && fade > 0.9 ? 'ivory' : 'night';
+      if (nextHead !== head) {
+        head = nextHead;
+        stage.dataset.head = head;
+        dispatchEvent(new Event('header:read'));
+      }
+    }
+
+    let running = false;
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !running) { gsap.ticker.add(frame); running = true; }
+      else if (!entry.isIntersecting && running) { gsap.ticker.remove(frame); running = false; header.classList.remove('torn'); }
+    }).observe(hero);
+  }
+</script>

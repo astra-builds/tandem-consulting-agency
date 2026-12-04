@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import PageIntro from '../components/ui/PageIntro.astro';
+import Edge from '../components/ui/Edge.astro';
+import Closing from '../components/ui/Closing.astro';
+import { services } from '../content/services';
+---
+<Base title="What we fix" description="Strategy, data, marketing, SEO, sales, automation, digital transformation and operations, each aimed at money.">
+  <PageIntro title="We fix what costs you money." lead="Eight kinds of work, one test for each: does it bring more in, or let less slip out?" />
+  <section class="section fixes" data-tone="ivory" data-fixes>
+    <Edge />
+    <div class="layout">
+      <nav aria-label="Services">
+        <ol>{services.map((s) => <li><a href={`#${s.id}`} data-jump={s.id}>{s.name}</a></li>)}</ol>
+      </nav>
+      <div>
+        {services.map((s) => (
+          <article id={s.id} data-fix>
+            <h2 data-lines>{s.name}</h2>
+            <p class="short">{s.short}</p>
+            <div class="body">
+              <div class="leak"><h3>What goes wrong</h3><p>{s.leak}</p></div>
+              <div><h3>What we do</h3><ul>{s.work.map((w) => <li>{w}</li>)}</ul></div>
+              <div class="result"><h3>What you get</h3><p>{s.result}</p></div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+  <Closing form={false} />
+</Base>
+
+<style>
+  .fixes { padding-top: clamp(3rem, 9vh, 6rem); }
+  nav { display: none; }
+  article { padding-block: clamp(3rem, 9vh, 6rem); border-top: 1px solid var(--line); }
+  article:first-child { border-top: 0; padding-top: 0; }
+  h2 { font-size: var(--step-3); overflow-wrap: anywhere; }
+  .short { margin-top: 1.25rem; font-size: var(--step-2); line-height: 1.18; letter-spacing: -0.022em; max-width: 22ch; font-weight: 500; }
+  .body { display: grid; gap: 1.25rem; margin-top: 2.75rem; }
+  .body > div { padding: 1.6rem; border-radius: 0 2rem 0 2rem; }
+  h3 { font-size: 1rem; font-weight: 750; letter-spacing: 0; margin-bottom: 0.75rem; }
+  .leak { box-shadow: inset 0 0 0 1px var(--line); }
+  ul li { padding: 0.7rem 0; border-top: 1px solid var(--line); line-height: 1.45; }
+  .result { background: var(--night); color: var(--ivory); }
+  .result p { font-size: var(--step-1); line-height: 1.35; }
+  @media (min-width: 66rem) {
+    .layout { display: grid; grid-template-columns: 15rem 1fr; gap: clamp(3rem, 8vw, 9rem); }
+    nav { display: block; position: sticky; top: 7rem; align-self: start; }
+    nav a { display: block; padding: 0.55rem 0; text-decoration: none; font-weight: 550; color: var(--umber); transition: translate 0.45s var(--out), color 0.3s; }
+    nav a:hover, nav a.here { color: var(--night); translate: 0.9rem 0; }
+    nav a.here { font-weight: 750; }
+    .body { grid-template-columns: 1fr 1.25fr; }
+    .result { grid-column: 1 / -1; }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, moving } from '../lib/motion/core';
+  for (const article of document.querySelectorAll<HTMLElement>('[data-fix]')) {
+    const link = document.querySelector(`[data-jump="${article.id}"]`);
+    ScrollTrigger.create({ trigger: article, start: 'top 50%', end: 'bottom 50%', onToggle: (s) => link?.classList.toggle('here', s.isActive) });
+    if (moving) {
+      gsap.from(article.querySelectorAll('.body > div'), { y: 80, rotate: 2.5, opacity: 0, duration: 1.15, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: article.querySelector('.body'), start: 'top 88%', once: true } });
+    }
+  }
+</script>

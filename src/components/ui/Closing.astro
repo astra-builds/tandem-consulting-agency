@@ -1,0 +1,45 @@
+---
+import Edge from './Edge.astro';
+import Planes from './Planes.astro';
+import Enquiry from './Enquiry.astro';
+import { primaryAction } from '../../config/site';
+interface Props { form?: boolean; heading?: 'h1' | 'h2'; opening?: boolean }
+const { form = true, heading = 'h2', opening = false } = Astro.props;
+const Title = heading;
+---
+<section class:list={['section', 'closing', { opening, short: !form }]} data-tone="night" data-closing id="start">
+  {!opening && <Edge />}
+  <div class="art" data-closing-art><Planes id="close" /></div>
+  <div class="head">
+    <Title class="big" data-lines>Show us your business.</Title>
+    <p class="lead">Two or three sentences are enough to start. Tell us what is bothering you.</p>
+    {!form && <p><a class="btn" href={primaryAction.href} data-magnetic>Write your note</a></p>}
+  </div>
+  {form && <Enquiry />}
+</section>
+
+<style>
+  .closing { overflow: visible; }
+  .opening { padding-top: max(9rem, 20vh); }
+  .art { position: absolute; top: 0; right: 0; width: 100%; height: min(100svh, 54rem); overflow: clip; opacity: 0.75; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 92%); mask-image: linear-gradient(to bottom, #000 45%, transparent 92%); }
+  .head { position: relative; z-index: 1; display: grid; justify-items: start; gap: 1.75rem; min-height: min(34rem, 56svh); align-content: center; }
+  .short .head { min-height: 62svh; }
+  .opening .head { min-height: 0; padding-bottom: clamp(3rem, 9vh, 7rem); }
+  .big { font-size: var(--step-4); line-height: 1; letter-spacing: -0.038em; max-width: 9ch; margin: 0; }
+  .closing :global(.enquiry) { position: relative; z-index: 1; }
+  @media (max-width: 56rem) { .art { opacity: 0.24; } }
+</style>
+
+<script>
+  import { gsap, moving } from '../../lib/motion/core';
+  if (moving) {
+    for (const section of document.querySelectorAll('[data-closing]')) {
+      const art = section.querySelector('[data-closing-art]')!;
+      const from: Record<string, [number, number]> = { a: [420, -420], b: [-480, 480], c: [340, 340] };
+      for (const plane of art.querySelectorAll<HTMLElement>('[data-plane]')) {
+        const [x, y] = from[plane.dataset.plane!];
+        gsap.from(plane, { x, y, opacity: 0, ease: 'power2.out', scrollTrigger: { trigger: section, start: 'top 90%', end: 'top 5%', scrub: 0.8, once: false } });
+      }
+    }
+  }
+</script>

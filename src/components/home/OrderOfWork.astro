@@ -1,0 +1,71 @@
+---
+import Edge from '../ui/Edge.astro';
+import { lanes, jobs } from '../../content/order';
+---
+<section class="section order" data-tone="ivory" data-order>
+  <Edge flip />
+  <div class="head split">
+    <h2 class="title" data-lines>We do not fix everything. We fix what pays first.</h2>
+    <p class="lead">An example of one list, before and after we put it in order. Your list, and your order, will differ.</p>
+  </div>
+  <div class="board" data-board>
+    {lanes.map((lane) => (
+      <div class={`lane lane-${lane.id}`}>
+        <div class="label"><h3>{lane.title}</h3><p>{lane.why}</p></div>
+        <ul>
+          {jobs.filter((j) => j.lane === lane.id).map((j) => (
+            <li class="job" data-job><strong>{j.name}</strong><span>{j.reason}</span></li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .board { display: grid; gap: 3rem 1.5rem; }
+  .label { border-top: 3px solid var(--night); padding-top: 1.1rem; margin-bottom: 1.5rem; min-height: 6rem; }
+  .lane-next .label { border-top-width: 1px; }
+  .lane-wait .label { border-top: 1px dashed var(--night); }
+  h3 { font-size: var(--step-2); }
+  .label p { margin-top: 0.35rem; color: var(--muted); }
+  ul { display: grid; gap: 1rem; }
+  .job { position: relative; display: grid; gap: 0.5rem; align-content: space-between; min-height: 10.5rem; padding: 1.5rem; border-radius: 0 calc(var(--bend) * 1.6) 0 calc(var(--bend) * 1.6); }
+  .job strong { font-size: var(--step-1); line-height: 1.18; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+  .job span { font-size: 0.98rem; line-height: 1.4; }
+  .lane-first .job { background: var(--night); color: var(--ivory); box-shadow: 0 24px 40px -24px rgb(12 11 10 / 0.55); }
+  .lane-first .job span { color: var(--stone); }
+  .lane-next .job { background: var(--linen); box-shadow: inset 0 0 0 1px var(--night); }
+  .lane-wait .job { background: var(--ivory); border: 1px dashed rgb(12 11 10 / 0.45); color: var(--umber); }
+  @media (min-width: 52rem) { .board { grid-template-columns: repeat(3, 1fr); } }
+</style>
+
+<script>
+  import { gsap, moving } from '../../lib/motion/core';
+  const board = document.querySelector<HTMLElement>('[data-board]');
+  if (board && moving) {
+    const jobs = [...board.querySelectorAll<HTMLElement>('[data-job]')];
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 52rem)', () => {
+      // start as one untidy pile in the middle, then sort as the visitor scrolls
+      const scatter = [[-70, -46, -9], [86, 20, 7], [-18, 58, 3], [44, -64, -5], [-96, 34, 11], [12, -6, -2]];
+      const order = [0, 3, 4, 1, 5, 2];
+      const offset = (el: HTMLElement, axis: 'x' | 'y') => {
+        const b = board.getBoundingClientRect(), r = el.getBoundingClientRect();
+        const moved = Number(gsap.getProperty(el, axis));
+        return axis === 'x' ? b.left + b.width / 2 - (r.left - moved + r.width / 2) : b.top + b.height * 0.6 - (r.top - moved + r.height / 2);
+      };
+      const tl = gsap.timeline({ scrollTrigger: { trigger: board, start: 'top 82%', end: 'center 48%', scrub: 0.7, invalidateOnRefresh: true } });
+      jobs.forEach((job, i) => {
+        const [dx, dy, r] = scatter[i];
+        tl.fromTo(job,
+          { x: () => offset(job, 'x') + dx, y: () => offset(job, 'y') + dy, rotation: r, zIndex: 6 - order[i] },
+          { x: 0, y: 0, rotation: 0, duration: 1, ease: 'power3.inOut' }, order[i] * 0.13);
+      });
+      tl.from(board.querySelectorAll('.label'), { opacity: 0, y: 30, duration: 0.5, stagger: 0.12 }, 0.9);
+    });
+    mm.add('(max-width: 51.99rem)', () => {
+      for (const job of jobs) gsap.from(job, { x: -60, rotation: -5, opacity: 0, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: job, start: 'top 90%', once: true } });
+    });
+  }
+</script>

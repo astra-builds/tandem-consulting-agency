@@ -1,0 +1,77 @@
+---
+import Edge from '../ui/Edge.astro';
+import { phases } from '../../content/method';
+---
+<section class="section stages" data-tone="ivory" data-stages>
+  <Edge />
+  <div class="head split">
+    <h2 class="title" data-lines>How the work goes.</h2>
+    <p class="lead">From a clear view of where you stand to gains that keep building.</p>
+  </div>
+  <ol>
+    {phases.map((p, i) => (
+      <li class={`sheet tone-${i}`} style={`--i:${i}`} data-sheet>
+        <div class="inner">
+          <div>
+            <h3>{p.name}</h3>
+            <p class="line">{p.line}</p>
+          </div>
+          <dl>
+            <dt>What we do</dt><dd>{p.we}</dd>
+            <dt>What you get</dt><dd>{p.leave}</dd>
+          </dl>
+          <svg class="climb" viewBox="0 0 160 40" aria-hidden="true">
+            {[0, 1, 2, 3].map((n) => <path class={n <= i ? 'full' : ''} d={`M${n * 40 + 2} 38V${30 - n * 9}L${n * 40 + 14} ${18 - n * 6}H${n * 40 + 34}V38Z`} />)}
+          </svg>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  ol { display: grid; gap: clamp(2rem, 8vh, 5rem); }
+  .sheet { position: sticky; top: calc(5.5rem + var(--i) * 1.1rem); }
+  .inner { position: relative; display: grid; gap: 2.5rem; align-content: space-between; min-height: min(34rem, 68svh); padding: clamp(1.75rem, 4.5vw, 4.5rem); border-radius: 0 clamp(2rem, 5vw, 4.5rem) 0 clamp(2rem, 5vw, 4.5rem); transform-origin: 50% 0; box-shadow: 0 -18px 50px -30px rgb(12 11 10 / 0.5); }
+  /* each sheet is lit a little more than the last */
+  .tone-0 .inner { background: linear-gradient(150deg, #0c0b0a 45%, #2a2622); color: var(--ivory); }
+  .tone-1 .inner { background: linear-gradient(150deg, #1d1a17 35%, #47413a); color: var(--ivory); }
+  .tone-2 .inner { background: linear-gradient(150deg, #bfb4a5, #ddd2c2); color: var(--night); }
+  .tone-3 .inner { background: linear-gradient(150deg, #f6f0e7, #fffcf7); color: var(--night); box-shadow: 0 0 0 1px rgb(12 11 10 / 0.12), 0 30px 60px -36px rgb(12 11 10 / 0.5); }
+  h3 { font-size: var(--step-4); line-height: 0.98; letter-spacing: -0.038em; }
+  .line { margin-top: 1.25rem; font-size: var(--step-1); line-height: 1.35; max-width: 24ch; }
+  dl { display: grid; gap: 0.35rem; max-width: 32rem; }
+  dt { font-weight: 750; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding-top: 1rem; }
+  dd { margin: 0 0 1rem; line-height: 1.5; }
+  .climb { width: clamp(7rem, 12vw, 10rem); fill: none; stroke: currentColor; stroke-width: 1; }
+  .climb .full { fill: currentColor; }
+  @media (min-width: 62rem) {
+    .inner { grid-template-columns: 1.15fr 1fr; column-gap: 4rem; grid-template-rows: 1fr auto; }
+    dl { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+    .climb { align-self: end; }
+  }
+  @media (max-height: 40rem), (max-width: 40rem) { .sheet { position: relative; top: 0; } }
+</style>
+
+<script>
+  import { gsap, moving } from '../../lib/motion/core';
+  if (moving) {
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 40.01rem) and (min-height: 40.01rem)', () => {
+      const sheets = [...document.querySelectorAll<HTMLElement>('[data-sheet]')];
+      sheets.forEach((sheet, i) => {
+        const last = sheets[sheets.length - 1];
+        if (sheet !== last) {
+          gsap.to(sheet.querySelector('.inner'), {
+            scale: 1 - (sheets.length - 1 - i) * 0.035, ease: 'none',
+            scrollTrigger: { trigger: sheets[i + 1], start: 'top 90%', end: 'top 20%', scrub: true },
+          });
+        }
+        gsap.from(sheet.querySelectorAll('h3, .line, dl > *'), {
+          y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.05,
+          scrollTrigger: { trigger: sheet, start: 'top 72%', once: true },
+        });
+      });
+    });
+  }
+</script>

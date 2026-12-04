@@ -1,0 +1,92 @@
+---
+import { symptoms } from '../../content/symptoms';
+---
+<section class="section symptoms" data-tone="ivory" data-symptoms>
+  <div class="head split">
+    <h2 class="title" data-lines>Which of these sounds like your business?</h2>
+    <p class="lead">Pick any that do. They carry through to your note at the end of the page.</p>
+  </div>
+  <ul>
+    {symptoms.map((s) => (
+      <li>
+        <label>
+          <input type="checkbox" class="sr-only" value={s.id} data-symptom />
+          <span class="sheet" aria-hidden="true"></span>
+          <span class="says">{s.says}</span>
+          <span class="tick" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path class="plus" d="M20 8V32M8 20H32" /><path class="done" d="M9 21 17 29 32 11" /></svg>
+          </span>
+          <span class="check"><span><b>We would look at:</b> {s.check}</span></span>
+        </label>
+      </li>
+    ))}
+  </ul>
+  <div class="tally">
+    <p aria-live="polite" data-tally>Nothing picked yet.</p>
+    <a class="btn" href="#start" data-magnetic>Show us your business</a>
+  </div>
+</section>
+
+<style>
+  .symptoms { padding-top: clamp(3rem, 8vh, 6rem); }
+  ul { border-top: 1px solid var(--line); }
+  li { border-bottom: 1px solid var(--line); }
+  label { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1.5rem; padding: clamp(1.4rem, 3.4vh, 2.3rem) clamp(0.25rem, 2vw, 2rem); cursor: pointer; transition: color 0.45s var(--out); }
+  .sheet { position: absolute; inset: -1px calc(-1 * var(--gutter)); z-index: -1; background: var(--night); clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transition: clip-path 0.7s var(--out); }
+  .says { font-size: var(--step-2); line-height: 1.14; letter-spacing: -0.022em; font-weight: 500; transition: translate 0.6s var(--out); }
+  .check { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.6s var(--out); }
+  .check > span { overflow: hidden; color: var(--stone); font-size: var(--step-0); max-width: 52ch; }
+  .check b { color: var(--ivory); font-weight: 650; }
+  .check > span::before { content: ''; display: block; height: 0.7rem; }
+  .tick { width: clamp(2.5rem, 4vw, 3.25rem); aspect-ratio: 1; border: 1px solid currentColor; border-radius: 0 14px 0 14px; display: grid; place-items: center; transition: rotate 0.6s var(--out), background-color 0.3s; }
+  .tick svg { width: 70%; fill: none; stroke: currentColor; stroke-width: 2.2; }
+  .done { stroke-dasharray: 36; stroke-dashoffset: 36; transition: stroke-dashoffset 0.5s var(--out); }
+  .plus { transition: opacity 0.2s; }
+
+  label:hover, label:focus-within, label:has(:checked) { color: var(--ivory); }
+  label:hover .sheet, label:focus-within .sheet, label:has(:checked) .sheet { clip-path: polygon(0 0, 100% 0, calc(100% + 6rem) 100%, 0 100%); }
+  label:hover .says, label:focus-within .says { translate: 0.6rem 0; }
+  label:hover .check, label:focus-within .check, label:has(:checked) .check { grid-template-rows: 1fr; }
+  label:focus-within .tick { outline: 2px solid var(--ivory); outline-offset: 4px; }
+  label:hover .tick { rotate: 90deg; }
+  label:has(:checked) .tick { rotate: 0deg; background: var(--ivory); color: var(--night); }
+  label:has(:checked) .done { stroke-dashoffset: 0; }
+  label:has(:checked) .plus { opacity: 0; }
+
+  .tally { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: 2.5rem; }
+  .tally p { color: var(--muted); font-size: var(--step-1); }
+</style>
+
+<script>
+  import { gsap, moving } from '../../lib/motion/core';
+  import { load, save } from '../../lib/brief';
+
+  const boxes = [...document.querySelectorAll<HTMLInputElement>('[data-symptoms] [data-symptom]')];
+  const tally = document.querySelector('[data-tally]');
+  function show() {
+    const picked = load().symptoms;
+    for (const box of boxes) box.checked = picked.includes(box.value);
+    if (tally) tally.textContent = picked.length ? `${picked.length} picked. It is already in your note.` : 'Nothing picked yet.';
+  }
+  for (const box of boxes) {
+    box.addEventListener('change', () => {
+      const brief = load();
+      brief.symptoms = box.checked ? [...new Set([...brief.symptoms, box.value])] : brief.symptoms.filter((id) => id !== box.value);
+      save(brief);
+      show();
+      dispatchEvent(new CustomEvent('brief:change'));
+    });
+  }
+  addEventListener('brief:change', show);
+  addEventListener('pageshow', show);
+  show();
+
+  if (moving) {
+    for (const row of document.querySelectorAll('[data-symptoms] li')) {
+      gsap.from(row.querySelectorAll('.says, .tick'), {
+        x: (i) => (i ? 40 : -90), opacity: 0, duration: 1.1, ease: 'expo.out',
+        scrollTrigger: { trigger: row, start: 'top 92%', once: true },
+      });
+    }
+  }
+</script>
