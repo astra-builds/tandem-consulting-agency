@@ -28,23 +28,27 @@ const keys: [string, string[]][] = [
 const suggestions = ['Which invoices are overdue?', 'How much money came in this month?', 'What is due this week?', 'Who is over capacity?', 'Which clients are at risk?', 'Which client has the thinnest margin?'];
 ---
 <App space="os" title="AI Assistant">
-  <PageHead title="AI Assistant" lead="Ask questions and interact with agency data.">
-    <span class="chip" data-tone="warn">Sample data</span>
-  </PageHead>
+  <PageHead title="AI Assistant" lead="Ask questions and interact with agency data." />
 
-  <section class="panel chat" aria-labelledby="chat-h">
+  <section class="chat panel" aria-labelledby="chat-h">
     <h2 id="chat-h" class="sr-only">Conversation</h2>
-    <p class="hint note">Answers come from a free AI model reading the sample data. It can be slow or occasionally wrong. If the model is busy, you get a built-in answer instead.</p>
     <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation">
-      <div class="msg bot"><div class="bubble"><p>Ask me about the agency. For example, which invoices are overdue, or who is over capacity.</p></div></div>
+      <div class="welcome" id="welcome">
+        <svg class="mark big" viewBox="20 40 1305 945" aria-hidden="true"><path d="M25 343 285 95C318 64 362 43 430 43H1232L995 270C970 292 952 296 915 296H180C108 297 62 311 25 343Z" /><path d="M428 980V545C428 478 452 440 495 400L592 313C607 301 620 298 640 298H962C905 320 850 365 828 420C802 482 822 560 778 636Z" /><path d="M972 295H1320L1075 560C1040 598 1010 611 965 611H870C818 611 792 622 765 645Z" /></svg>
+        <h2>Ask the agency.</h2>
+        <p>Clients, projects, invoices, deadlines and the team. Answers come from the sample data, read by a free AI model, so it can be slow or occasionally wrong. If the model is busy you get a built-in answer instead.</p>
+        <ul class="ideas" aria-label="Suggested questions">
+          {suggestions.map((q) => (<li><button class="idea" type="button" data-ask={q}><span>{q}</span><Icon name="arrow" class="sm" /></button></li>))}
+        </ul>
+      </div>
     </div>
-    <ul class="ideas" aria-label="Suggested questions">{suggestions.map((s) => (<li><button class="btn sm" type="button" data-ask={s}>{s}</button></li>))}</ul>
-    <form class="ask" id="ask">
+    <form class="composer" id="ask">
       <label class="sr-only" for="q">Your question</label>
       <input class="input" id="q" name="q" autocomplete="off" placeholder="Ask about clients, projects, invoices or the team" />
-      <button class="btn primary" type="submit"><Icon name="send" class="sm" />Ask</button>
+      <button class="send" type="submit" aria-label="Send question"><Icon name="send" /></button>
     </form>
   </section>
+  <template id="tpl-mark"><svg class="mark" viewBox="20 40 1305 945" aria-hidden="true"><path class="b1" d="M25 343 285 95C318 64 362 43 430 43H1232L995 270C970 292 952 296 915 296H180C108 297 62 311 25 343Z" /><path class="b2" d="M428 980V545C428 478 452 440 495 400L592 313C607 301 620 298 640 298H962C905 320 850 365 828 420C802 482 822 560 778 636Z" /><path class="b3" d="M972 295H1320L1075 560C1040 598 1010 611 965 611H870C818 611 792 622 765 645Z" /></svg></template>
   <script type="application/json" id="ai-data" set:html={JSON.stringify({ answers, keys })} />
 </App>
 
@@ -52,47 +56,106 @@ const suggestions = ['Which invoices are overdue?', 'How much money came in this
   type A = { say: string; items?: string[] };
   const data = JSON.parse(document.getElementById('ai-data')!.textContent!) as { answers: Record<string, A>; keys: [string, string[]][] };
   const log = document.getElementById('log')!, form = document.getElementById('ask') as HTMLFormElement, input = document.getElementById('q') as HTMLInputElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tpl = document.getElementById('tpl-mark') as HTMLTemplateElement;
   const pick = (q: string) => { const t = q.toLowerCase(); return data.keys.find(([, w]) => w.some((x) => t.includes(x)))?.[0] ?? 'fallback'; };
-  const add = (who: 'you' | 'bot', text: string) => {
-    const m = document.createElement('div'); m.className = `msg ${who === 'you' ? 'you' : 'bot'}`;
-    const b = document.createElement('div'); b.className = 'bubble'; const p = document.createElement('p'); p.textContent = text; b.append(p); m.append(b); log.append(m); log.scrollTop = log.scrollHeight; return b;
+  const toBottom = () => log.scrollTo({ top: log.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  /* a small, safe renderer: paragraphs, bullet or numbered lines, and **bold**; everything goes in as text */
+  const inline = (parent: HTMLElement, text: string) => {
+    text.split(/(\*\*[^*]+\*\*)/).forEach((part) => { if (/^\*\*[^*]+\*\*$/.test(part)) parent.append(el('strong', '', part.slice(2, -2))); else if (part) parent.append(part); });
   };
+  function render(text: string): HTMLElement {
+    const root = el('div', 'prose'); let list: HTMLElement | null = null;
+    for (const raw of text.replace(/\r/g, '').split('\n')) {
+      const line = raw.trim(); if (!line) { list = null; continue; }
+      const m = line.match(/^([-*•]|\d+[.)])\s+(.*)$/);
+      if (m) {
+        const ordered = /\d/.test(m[1]);
+        if (!list || list.tagName !== (ordered ? 'OL' : 'UL')) { list = el(ordered ? 'ol' : 'ul'); root.append(list); }
+        const li = el('li'); inline(li, m[2]); list.append(li);
+      } else { list = null; const p = el('p'); inline(p, line); root.append(p); }
+    }
+    [...root.children].forEach((c, i) => ((c as HTMLElement).style.setProperty('--i', String(i))));
+    return root;
+  }
+
+  const youTurn = (text: string) => { const t = el('div', 'turn you'); t.append(el('div', 'said', text)); log.append(t); toBottom(); };
+  const botTurn = () => {
+    const t = el('div', 'turn bot'); const who = el('span', 'who'); who.append(tpl.content.cloneNode(true)); who.classList.add('thinking');
+    const body = el('div', 'body'); const think = el('p', 'think', 'Reading the data'); think.setAttribute('role', 'status');
+    body.append(think); t.append(who, body); log.append(t); toBottom(); return { t, who, body, think };
+  };
+
   const history: { role: 'user' | 'assistant'; content: string }[] = [];
-  const typeOut = async (p: HTMLElement, text: string) => {
-    if (calm) { p.textContent = text; return; }
-    p.textContent = ''; for (const w of text.split(' ')) { p.textContent += (p.textContent ? ' ' : '') + w; await new Promise((r) => setTimeout(r, 18)); }
-  };
+  let busy = false;
   async function ask(q: string) {
-    if (!q.trim()) return; add('you', q); input.value = ''; history.push({ role: 'user', content: q });
-    const b = add('bot', 'Thinking…'); const p = b.querySelector('p')!;
-    log.scrollTop = log.scrollHeight;
-    let text = '', items: string[] | undefined, fromModel = false;
+    q = q.trim(); if (!q || busy) return; busy = true; input.value = ''; input.disabled = true;
+    document.getElementById('welcome')?.remove();
+    youTurn(q); history.push({ role: 'user', content: q });
+    const turn = botTurn();
+    let text = '', items: string[] | undefined, model = '';
     try {
       const r = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history }) });
       if (!r.ok) throw new Error(String(r.status));
-      text = (await r.json()).text; fromModel = true;
-    } catch {
-      const a = data.answers[pick(q)]; text = a.say; items = a.items;
-    }
+      const d = await r.json(); text = d.text; model = String(d.model || '');
+    } catch { const a = data.answers[pick(q)]; text = a.say + (a.items?.length ? '\n' + a.items.map((i) => `- ${i}`).join('\n') : ''); }
     history.push({ role: 'assistant', content: text });
-    await typeOut(p, text);
-    if (!fromModel) { const n = document.createElement('p'); n.className = 'hint'; n.textContent = 'Built-in answer: the AI model was not available.'; b.append(n); }
-    if (items?.length) { const ul = document.createElement('ul'); for (const i of items) { const li = document.createElement('li'); li.textContent = i; ul.append(li); } b.append(ul); }
-    log.scrollTop = log.scrollHeight;
+    turn.who.classList.remove('thinking'); turn.think.remove();
+    turn.body.append(render(text));
+    turn.body.append(el('p', 'meta', model ? `Answered by ${model.split('/').pop()!.replace(/:free$/, '')}, from sample data` : 'Built-in answer, the AI model was not available'));
+    toBottom(); busy = false; input.disabled = false; input.focus();
   }
   form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
-  for (const b of document.querySelectorAll<HTMLElement>('[data-ask]')) b.addEventListener('click', () => ask(b.dataset.ask!));
+  log.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-ask]'); if (b) ask(b.dataset.ask!); });
 </script>
 
-<style>
-  .chat { grid-template-rows: auto 1fr auto auto; min-height: min(38rem, 70svh); max-width: 52rem; width: 100%; }
-  .note { padding-bottom: 0.2rem; }
-  .log { display: grid; align-content: start; gap: 0.9rem; max-height: 26rem; min-height: 12rem; overflow-y: auto; padding: 0.3rem 0.2rem; }
-  .msg { display: flex; } .msg.you { justify-content: flex-end; }
-  .bubble { max-width: 38rem; padding: 0.8rem 1rem; background: var(--s2); border: 1px solid var(--line); border-radius: 0 var(--bend-lg) 0 var(--bend-lg); display: grid; gap: 0.5rem; }
-  .you .bubble { background: var(--ink); color: var(--on-ink); border-color: var(--ink); border-radius: var(--bend-lg) 0 var(--bend-lg) 0; }
-  .bubble ul { display: grid; gap: 0.35rem; padding-left: 1.1rem; list-style: disc; font-size: var(--t-s); color: var(--ink2); } .bubble li::marker { color: var(--brass); }
-  .ideas { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .ask { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; }
+<style is:global>
+  .chat { padding: 0; gap: 0; max-width: 56rem; width: 100%; grid-template-rows: 1fr auto; height: min(44rem, calc(100svh - 13rem)); min-height: 28rem; overflow: hidden; }
+  .chat .log { overflow-y: auto; padding: 1.6rem clamp(1rem, 3vw, 2rem) 1rem; display: flex; flex-direction: column; gap: 1.5rem; scroll-behavior: smooth; }
+  .chat .mark { width: 1.9rem; height: auto; fill: currentColor; overflow: visible; }
+
+  .chat .welcome { margin: auto; display: grid; gap: 0.9rem; justify-items: start; width: min(46rem, 100%); padding: 1rem 0; }
+  .chat .mark.big { width: 4.2rem; margin-bottom: 0.4rem; color: var(--brass); }
+  .chat .welcome h2 { font-size: clamp(2rem, 1.3rem + 2.5vw, 3.2rem); font-weight: 400; letter-spacing: -0.035em; line-height: 1; }
+  .chat .welcome p { color: var(--ink2); max-width: 46ch; }
+  .chat .ideas { display: grid; gap: 0.5rem; width: 100%; margin-top: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .chat .idea { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; width: 100%; padding: 0.75rem 0.9rem; text-align: left; font-weight: 600; font-size: var(--t-s); background: var(--s2); border: 1px solid var(--line); border-radius: 0 var(--bend) 0 var(--bend); transition: background-color 0.25s, border-color 0.25s, translate 0.35s var(--out); }
+  .chat .idea:hover { background: var(--s3); border-color: var(--line2); translate: 3px 0; }
+  .chat .idea .icon { color: var(--brass); }
+
+  /* you: a solid block on the right */
+  .chat .turn.you { align-self: flex-end; max-width: min(34rem, 86%); }
+  .chat .said { background: var(--ink); color: var(--on-ink); padding: 0.75rem 1.1rem; font-weight: 560; line-height: 1.45; border-radius: var(--bend-lg) 0 var(--bend-lg) 0; }
+
+  /* the assistant: no bubble, the mark beside plain text */
+  .chat .turn.bot { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 0.9rem; max-width: 44rem; }
+  .chat .who { display: grid; place-items: start center; color: var(--brass); padding-top: 0.35rem; }
+  .chat .body { display: grid; gap: 0.5rem; padding-left: 1rem; border-left: 1px solid var(--line2); }
+  .chat .prose { display: grid; gap: 0.7rem; line-height: 1.6; }
+  .chat .prose ul, .chat .prose ol { display: grid; gap: 0.4rem; counter-reset: n; }
+  .chat .prose li { position: relative; padding-left: 1.5rem; }
+  .chat .prose ul li::before { content: ''; position: absolute; left: 0.15rem; top: 0.65em; width: 0.42rem; height: 0.42rem; background: var(--brass); rotate: 45deg; }
+  .chat .prose ol li { counter-increment: n; } .chat .prose ol li::before { content: counter(n); position: absolute; left: 0; top: 0.1em; font-size: var(--t-xs); font-weight: 700; color: var(--brass); }
+  .chat .prose strong { font-weight: 680; }
+  .chat .meta { font-size: var(--t-xs); color: var(--ink3); font-weight: 600; }
+  .chat .think { color: var(--ink3); font-weight: 600; font-size: var(--t-s); padding-top: 0.45rem; }
+  .chat .think::after { content: '…'; display: inline-block; width: 1.2em; animation: dots 1.4s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
+  @keyframes dots { from { width: 0; } to { width: 1.2em; } }
+
+  /* the three blades assemble and break apart while it works */
+  .chat .who.thinking .b1 { animation: b1 1.8s var(--swing) infinite; }
+  .chat .who.thinking .b2 { animation: b2 1.8s var(--swing) infinite; }
+  .chat .who.thinking .b3 { animation: b3 1.8s var(--swing) infinite; }
+  @keyframes b1 { 0%, 100% { translate: -260px 260px; opacity: 0; } 40%, 70% { translate: 0 0; opacity: 1; } }
+  @keyframes b2 { 0%, 100% { translate: 0 400px; opacity: 0; } 45%, 70% { translate: 0 0; opacity: 1; } }
+  @keyframes b3 { 0%, 100% { translate: 260px -260px; opacity: 0; } 50%, 70% { translate: 0 0; opacity: 1; } }
+  html.anim .chat .prose > * { animation: rise 0.55s var(--out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  @keyframes rise { from { opacity: 0; translate: 0 6px; } }
+
+  .chat .composer { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; padding: 0.9rem clamp(1rem, 3vw, 2rem) 1.1rem; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--s2) 70%, transparent); }
+  .chat .composer .input { min-height: 3rem; background: var(--s1); font-size: var(--t-m); }
+  .chat .send { display: grid; place-items: center; width: 3rem; border: 0; background: var(--ink); color: var(--on-ink); border-radius: 0 var(--bend) 0 var(--bend); transition: background-color 0.25s, translate 0.3s var(--out); }
+  .chat .send:hover { background: var(--brass); } .chat .send:active { translate: 0 1px; }
+  .chat .composer .input:disabled { opacity: 0.6; }
 </style>

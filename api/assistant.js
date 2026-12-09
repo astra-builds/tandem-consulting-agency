@@ -49,8 +49,9 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(25_000),
       });
       if (!r.ok) continue;
-      const text = (await r.json())?.choices?.[0]?.message?.content;
-      if (typeof text === 'string' && text.trim()) return res.status(200).json({ text: text.trim() });
+      const data = await r.json();
+      const text = data?.choices?.[0]?.message?.content;
+      if (typeof text === 'string' && text.trim()) return res.status(200).json({ text: text.trim(), model: typeof data.model === 'string' ? data.model : '' });
     } catch { /* try again */ }
   }
   return res.status(502).json({ error: 'The free model is busy right now. Try again in a moment.' });
