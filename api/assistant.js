@@ -39,19 +39,19 @@ export default async function handler(req, res) {
     '\nDATA\n' + context,
   ].join('\n');
 
-  try {
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'x-title': 'Tandem OS assistant' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 500, temperature: 0.2, messages: [{ role: 'system', content: system }, ...messages] }),
-      signal: AbortSignal.timeout(45_000),
-    });
-    if (!r.ok) return res.status(502).json({ error: 'The model is busy right now.' });
-    const data = await r.json();
-    const text = data?.choices?.[0]?.message?.content;
-    if (!text) return res.status(502).json({ error: 'The model returned nothing.' });
-    return res.status(200).json({ text: String(text).trim() });
-  } catch {
-    return res.status(504).json({ error: 'The model took too long.' });
+  // the free router picks a different model each time, and some return nothing, so try a few times
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'x-title': 'Tandem OS assistant' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 1200, temperature: 0.2, messages: [{ role: 'system', content: system }, ...messages] }),
+        signal: AbortSignal.timeout(25_000),
+      });
+      if (!r.ok) continue;
+      const text = (await r.json())?.choices?.[0]?.message?.content;
+      if (typeof text === 'string' && text.trim()) return res.status(200).json({ text: text.trim() });
+    } catch { /* try again */ }
   }
+  return res.status(502).json({ error: 'The free model is busy right now. Try again in a moment.' });
 }
