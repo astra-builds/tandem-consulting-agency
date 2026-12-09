@@ -1,0 +1,78 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import Avatar from '../../components/app/Avatar.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { integrations, team } from '../../content/demo';
+
+const notify = [
+  ['overdue', 'An invoice becomes overdue', true], ['blocked', 'A task is blocked', true], ['request', 'A client sends a request', true],
+  ['renew', 'A contract is close to renewal', true], ['load', 'Someone goes over capacity', false],
+] as const;
+const roles: Record<string, string> = { amara: 'Owner', daniel: 'Admin', sofia: 'Admin', mei: 'Member', karim: 'Member', priya: 'Member' };
+---
+<App space="os" title="Settings & Integrations">
+  <PageHead title="Settings & Integrations" lead="Workspace preferences, notifications and connected tools." />
+
+  <div data-tabs>
+    <div class="tabs" role="tablist" aria-label="Settings">
+      <button role="tab" id="s-ws" aria-controls="p-ws" aria-selected="true" data-hash="workspace">Workspace</button>
+      <button role="tab" id="s-no" aria-controls="p-no" aria-selected="false" data-hash="notifications">Notifications</button>
+      <button role="tab" id="s-in" aria-controls="p-in" aria-selected="false" data-hash="integrations">Integrations</button>
+      <button role="tab" id="s-me" aria-controls="p-me" aria-selected="false" data-hash="members">Members</button>
+    </div>
+  </div>
+
+  <section class="panel narrow" id="p-ws" role="tabpanel" aria-labelledby="s-ws">
+    <div class="panel-head"><h2>Workspace</h2></div>
+    <form class="form" id="ws-form">
+      <div class="field"><label for="ws-name">Agency name</label><input class="input" id="ws-name" value="Tandem Consulting" autocomplete="off" /></div>
+      <div class="field"><label for="ws-cur">Currency</label><select class="select" id="ws-cur"><option>US dollar</option><option>Pound sterling</option><option>Euro</option></select><p class="hint">This preview always shows US dollars.</p></div>
+      <fieldset class="field" style="border:0;padding:0;margin:0;min-width:0"><legend>Appearance</legend>
+        <div class="seg" role="radiogroup" aria-label="Appearance">
+          <label><input type="radio" name="theme" value="dark" /><span>Night</span></label>
+          <label><input type="radio" name="theme" value="light" /><span>Ivory</span></label>
+        </div>
+        <p class="hint">Also available from the switch in the top bar.</p></fieldset>
+      <div class="actions"><button class="btn primary" type="submit">Save changes</button></div>
+    </form>
+  </section>
+
+  <section class="panel narrow" id="p-no" role="tabpanel" aria-labelledby="s-no" hidden>
+    <div class="panel-head"><h2>Tell me when</h2></div>
+    <ul class="rows">
+      {notify.map(([k, l, on]) => (<li class="row sw"><span class="row-title" id={`n-${k}`}>{l}</span><button class="switch" type="button" role="switch" aria-checked={on} aria-labelledby={`n-${k}`} data-persist={`note-${k}`} data-on={`Alerts on: ${l.toLowerCase()}`} data-off={`Alerts off: ${l.toLowerCase()}`}></button></li>))}
+    </ul>
+  </section>
+
+  <section id="p-in" role="tabpanel" aria-labelledby="s-in" hidden>
+    <p class="muted lead">Nothing is connected yet. Switching one on here only marks it in this preview; no data is shared.</p>
+    <ul class="grid ints">
+      {integrations.map((i) => (
+        <li class="panel s4"><div class="panel-head"><h2>{i.name}</h2><button class="switch" type="button" role="switch" aria-checked="false" aria-label={`Connect ${i.name}`} data-persist={`int-${i.id}`} data-on={`${i.name} marked as connected in this preview`} data-off={`${i.name} disconnected`}></button></div><p class="muted">{i.blurb}</p></li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="panel tight" id="p-me" role="tabpanel" aria-labelledby="s-me" hidden>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th scope="col">Person</th><th scope="col">Role in the team</th><th scope="col">Access</th></tr></thead>
+      <tbody>{team.map((m) => (<tr><td><div class="who"><Avatar name={m.name} /><b>{m.name}</b></div></td><td>{m.role}</td><td><span class="chip" data-tone={roles[m.id] === 'Owner' ? 'warn' : 'quiet'}>{roles[m.id]}</span></td></tr>))}</tbody>
+    </table></div>
+  </section>
+</App>
+
+<script>
+  const root = document.documentElement;
+  const radios = document.querySelectorAll<HTMLInputElement>('input[name=theme]');
+  const sync = () => radios.forEach((r) => (r.checked = r.value === root.dataset.theme));
+  sync(); new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  radios.forEach((r) => r.addEventListener('change', () => { root.dataset.theme = r.value; try { localStorage.setItem('tc-theme', r.value); } catch {} document.getElementById('theme')?.setAttribute('aria-checked', String(r.value === 'dark')); }));
+  document.getElementById('ws-form')!.addEventListener('submit', (e) => { e.preventDefault(); dispatchEvent(new CustomEvent('app:toast', { detail: 'Saved in this preview only' })); });
+</script>
+
+<style>
+  .narrow { max-width: 40rem; } .form { display: grid; gap: 1.1rem; }
+  .sw { grid-template-columns: 1fr auto; } .ints { list-style: none; } .ints .panel { gap: 0.6rem; }
+  .lead { margin-bottom: 1rem; }
+</style>

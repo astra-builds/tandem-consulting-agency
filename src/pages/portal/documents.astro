@@ -1,0 +1,39 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { documents } from '../../content/demo';
+import { addDays, fmtDate } from '../../lib/app/format';
+
+const kinds = ['Report', 'Audit', 'Guide', 'Brand', 'Contract'];
+const icon = { Report: 'bar', Audit: 'coins', Guide: 'book', Brand: 'sparkle', Contract: 'file' } as Record<string, string>;
+---
+<App space="portal" title="Documents">
+  <PageHead title="Documents" lead="Files shared with you by Tandem." />
+  <section class="panel tight" data-filterable>
+    <div class="bar-tools">
+      <div class="search"><Icon name="search" class="sm" /><input class="input" type="search" placeholder="Search documents" aria-label="Search documents" data-filter-text /></div>
+      <div class="seg" role="radiogroup" aria-label="Filter by type">
+        <label><input type="radio" name="kind" value="all" checked data-filter-status /><span>All</span></label>
+        {kinds.map((k) => (<label><input type="radio" name="kind" value={k} data-filter-status /><span>{k === 'Audit' ? 'Audits' : k + 's'}</span></label>))}
+      </div>
+    </div>
+    <ul class="rows docs">
+      {documents.map((d) => (
+        <li class="row" data-item data-status={d.kind} data-text={`${d.title} ${d.kind}`}>
+          <span class="glyph"><Icon name={icon[d.kind]} class="sm" /></span>
+          <span><span class="row-title">{d.title}</span><br /><span class="row-sub"><span class="chip" data-tone="quiet">{d.kind}</span> Shared {fmtDate(addDays(d.shared))}, {d.size}</span></span>
+          <button class="btn sm" type="button" data-download={`${d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sample.txt`} data-body={`Sample file: ${d.title}\nThis is placeholder content from the Tandem client portal preview.`}><Icon name="download" class="sm" />Download</button>
+        </li>
+      ))}
+    </ul>
+    <div class="empty pad" data-empty hidden><strong>No document matches.</strong><span>Try another word, or choose All.</span></div>
+  </section>
+</App>
+
+<style>
+  .bar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; padding: 1.1rem 1.3rem; border-bottom: 1px solid var(--line); }
+  .bar-tools .search { flex: 1 1 14rem; max-width: 22rem; }
+  .docs { padding: 0.3rem 1.3rem; } .docs .row[hidden] { display: none; } .docs > .row:first-child { padding-top: 0.8rem; }
+  .pad { padding: 1.5rem 1.3rem; }
+</style>

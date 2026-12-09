@@ -1,0 +1,116 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import Avatar from '../../components/app/Avatar.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { client, deliverables, person, project, projects, tasks, team } from '../../content/demo';
+import { addDays, diffDays, fmtDay, fmtShort, rel, today } from '../../lib/app/format';
+
+// Timeline window: two weeks back to ten weeks ahead.
+const from = -14, to = 70, total = to - from;
+const pos = (d: number) => Math.max(0, Math.min(100, ((d - from) / total) * 100));
+const weeks = Array.from({ length: 12 }, (_, k) => addDays(from + k * 7));
+const rows = projects.filter((p) => p.status !== 'done');
+const cols = [
+  { key: 'todo', label: 'To do' }, { key: 'doing', label: 'In progress' }, { key: 'review', label: 'In review' }, { key: 'blocked', label: 'Blocked' },
+] as const;
+const dTone = { 'awaiting-client': 'warn', 'in-review': 'warn', delivered: 'good', draft: 'quiet', planned: 'quiet' } as const;
+const dLabel = { 'awaiting-client': 'Waiting on client', 'in-review': 'In review', delivered: 'Delivered', draft: 'In draft', planned: 'Planned' } as const;
+const open = tasks.filter((t) => t.status !== 'done');
+const dueTone = (n: number) => (n < 0 ? 'bad' : n <= 1 ? 'warn' : 'quiet');
+---
+<App space="os" title="Projects">
+  <PageHead title="Projects" lead="Tasks, deliverables, timelines and ownership." />
+
+  <div data-tabs>
+    <div class="tabs" role="tablist" aria-label="Project views">
+      <button role="tab" id="tab-timeline" aria-controls="view-timeline" aria-selected="true" data-hash="timeline">Timeline</button>
+      <button role="tab" id="tab-board" aria-controls="view-board" aria-selected="false" data-hash="board">Task board</button>
+      <button role="tab" id="tab-deliverables" aria-controls="view-deliverables" aria-selected="false" data-hash="deliverables">Deliverables</button>
+    </div>
+  </div>
+
+  <section id="view-timeline" role="tabpanel" aria-labelledby="tab-timeline" class="panel tight">
+    <div class="gantt-scroll" tabindex="0" role="region" aria-label="Project timeline, scrolls sideways">
+      <div class="gantt">
+        <div class="g-head"><span class="muted">Project</span><div class="g-weeks">{weeks.map((w) => (<span style={`left:${pos(diffDays(w))}%`}>{fmtShort(w)}</span>))}</div></div>
+        {rows.map((p) => (
+          <div class="g-row">
+            <div class="g-label"><Avatar name={person(p.owner).name} /><span><b>{p.name}</b><small>{client(p.clientId).name}</small></span></div>
+            <div class="g-track">
+              <span class="g-today" style={`left:${pos(0)}%`} aria-hidden="true"></span>
+              <span class="g-bar" data-tone={p.due < 0 ? 'bad' : p.status === 'review' ? 'warn' : p.status === 'planned' ? 'quiet' : undefined}
+                style={`left:${pos(p.start)}%;width:${Math.max(pos(p.due) - pos(p.start), 2)}%;--v:${p.progress}`} data-tip={`${p.name}: ${p.progress}% done, due ${fmtShort(addDays(p.due))}`} tabindex="0" role="img" aria-label={`${p.name}, ${p.progress}% done, due ${fmtShort(addDays(p.due))}`}><i></i></span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <p class="hint pad">Bars run from start to due date and fill as work completes. The brass line is today.</p>
+  </section>
+
+  <section id="view-board" role="tabpanel" aria-labelledby="tab-board" hidden data-filterable>
+    <div class="board-tools">
+      <div class="seg" role="radiogroup" aria-label="Filter by owner">
+        <label><input type="radio" name="owner" value="all" checked data-filter-status /><span>Everyone</span></label>
+        {team.map((m) => (<label><input type="radio" name="owner" value={m.id} data-filter-status /><span>{m.name.split(' ')[0]}</span></label>))}
+      </div>
+    </div>
+    <div class="board">
+      {cols.map((c) => (
+        <section class="col panel" aria-labelledby={`col-${c.key}`}>
+          <div class="panel-head"><h2 id={`col-${c.key}`}>{c.label}</h2><p class="num">{open.filter((t) => t.status === c.key).length}</p></div>
+          <ul class="cards">
+            {open.filter((t) => t.status === c.key).map((t) => (
+              <li class="card" data-item data-status={t.owner} data-text={t.title}>
+                <b>{t.title}</b>
+                <span class="row-sub">{client(project(t.projectId).clientId).name}</span>
+                <span class="card-foot"><Avatar name={person(t.owner).name} /><span class="chip" data-tone={dueTone(t.due)}>{t.due < 0 ? `${-t.due} days late` : t.due === 0 ? 'Due today' : `Due ${fmtShort(addDays(t.due))}`}</span>{t.high && <span class="chip" data-tone="warn">High priority</span>}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+    <div class="empty" data-empty hidden><strong>No open tasks for this person.</strong><span>Choose another owner or everyone.</span></div>
+  </section>
+
+  <section id="view-deliverables" role="tabpanel" aria-labelledby="tab-deliverables" hidden class="panel tight">
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th scope="col">Deliverable</th><th scope="col">Client</th><th scope="col">Project</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          {[...deliverables].sort((a, b) => a.due.getTime() - b.due.getTime()).map((d) => (
+            <tr><td><b>{d.title}</b></td><td>{client(d.clientId).name}</td><td>{project(d.projectId).name}</td>
+              <td><span class="num">{fmtDay(d.due)}</span><br /><span class="row-sub" data-tone={d.status !== 'delivered' && d.due < today ? 'bad' : undefined}>{d.status === 'delivered' ? 'Delivered' : rel(d.due)}</span></td>
+              <td><span class="chip" data-tone={d.status !== 'delivered' && d.due < today ? 'bad' : dTone[d.status]}>{d.status !== 'delivered' && d.due < today ? 'Late' : dLabel[d.status]}</span></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</App>
+
+<style>
+  .pad { padding: 0 1.3rem 1.2rem; }
+  .gantt-scroll { overflow-x: auto; padding: 0.4rem 0 0; }
+  .gantt { min-width: 62rem; display: grid; }
+  .g-head, .g-row { display: grid; grid-template-columns: 18rem 1fr; align-items: center; }
+  .g-head { padding: 0.8rem 1.3rem 0.4rem; font-size: var(--t-xs); font-weight: 650; }
+  .g-weeks { position: relative; height: 1.2rem; margin-right: 1.3rem; } .g-weeks span { position: absolute; translate: -2px 0; padding-left: 0.4rem; border-left: 1px solid var(--line); color: var(--ink3); white-space: nowrap; }
+  .g-row { padding: 0 0 0 1.3rem; border-top: 1px solid var(--line); min-height: 3.5rem; }
+  .g-label { display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem 0.8rem 0.5rem 0; } .g-label b { display: block; font-weight: 620; font-size: var(--t-s); line-height: 1.25; } .g-label small { color: var(--ink3); font-size: var(--t-xs); font-weight: 560; }
+  .g-track { position: relative; height: 100%; min-height: 3.5rem; margin-right: 1.3rem; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 12)); }
+  .g-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brass); }
+  .g-bar { --c: var(--ink); position: absolute; top: 50%; translate: 0 -50%; height: 1.15rem; background: color-mix(in srgb, var(--c) 20%, transparent); clip-path: polygon(0 0, 100% 0, calc(100% - 0.9rem) 100%, 0 100%); }
+  .g-bar i { position: absolute; inset: 0; width: calc(var(--v) * 1%); background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 0.9rem) 100%, 0 100%); }
+  .g-bar[data-tone='bad'] { --c: var(--bad); } .g-bar[data-tone='warn'] { --c: var(--brass); } .g-bar[data-tone='quiet'] { --c: var(--ink3); }
+  .board-tools { margin-bottom: 1rem; }
+  .board { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); align-items: start; }
+  .col { padding: 1rem; } .cards { display: grid; gap: 0.6rem; }
+  .card { display: grid; gap: 0.35rem; padding: 0.85rem; background: var(--s2); border: 1px solid var(--line); border-radius: 0 var(--bend) 0 var(--bend); }
+  .card b { font-weight: 620; line-height: 1.3; font-size: var(--t-s); } .card-foot { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.3rem; }
+  .card-foot .avatar { width: 1.6rem; height: 1.6rem; font-size: 0.65rem; }
+  .card[hidden] { display: none; }
+  .row-sub[data-tone='bad'] { color: var(--bad); }
+</style>

@@ -3,10 +3,10 @@ import { symptoms } from '../../content/symptoms';
 import { site } from '../../config/site';
 import { deliveryMode } from '../../lib/brief';
 const mode = deliveryMode(site);
-const primary = { endpoint: 'Send my note', email: 'Open in my email app', manual: 'Copy my note' }[mode];
+const primary = { endpoint: 'Send my note', email: 'Send by email', manual: 'Copy my note' }[mode];
 const notes = Object.fromEntries(symptoms.map((s) => [s.id, s.note]));
 ---
-<form class="enquiry" data-enquiry data-mode={mode} data-endpoint={site.enquiryEndpoint} data-email={site.enquiryEmail} data-notes={JSON.stringify(notes)}>
+<form class="enquiry" data-enquiry data-mode={mode} data-endpoint={site.enquiryEndpoint} data-email={site.enquiryEmail} data-notes={JSON.stringify(notes)} data-wa={site.whatsapp.international}>
   <div class="fill">
     <fieldset>
       <legend>What sounds familiar?</legend>
@@ -18,8 +18,8 @@ const notes = Object.fromEntries(symptoms.map((s) => [s.id, s.note]));
     </fieldset>
     <div class="lines">
       <label><span>I run</span><input name="business" placeholder="a joinery, a clinic, a shop" autocomplete="off" /></label>
-      <label><span>What bothers me most is</span><input name="problem" placeholder="that quotes go quiet" autocomplete="off" /></label>
-      <label><span>If we fixed it,</span><input name="goal" placeholder="I could stop chasing cash" autocomplete="off" /></label>
+      <label><span>The main challenge is</span><input name="problem" placeholder="following up on enquiries consistently" autocomplete="off" /></label>
+      <label><span>A useful improvement would be</span><input name="goal" placeholder="more predictable cash flow" autocomplete="off" /></label>
       <label><span>My name is</span><input name="name" placeholder="your name" autocomplete="name" /></label>
       <label><span>Reach me at</span><input name="email" type="email" placeholder="you@yourbusiness.com" autocomplete="email" required={mode === 'endpoint'} /></label>
     </div>
@@ -31,6 +31,7 @@ const notes = Object.fromEntries(symptoms.map((s) => [s.id, s.note]));
     </div>
     <div class="actions">
       <button class="btn" type="submit" data-magnetic>{primary}</button>
+      <button class="btn quiet" type="button" data-whatsapp>Send on WhatsApp</button>
       <button class="btn quiet" type="button" data-download>Download it</button>
     </div>
     <p class="status" role="status" data-status></p>
@@ -65,7 +66,7 @@ const notes = Object.fromEntries(symptoms.map((s) => [s.id, s.note]));
 </style>
 
 <script>
-  import { composeNote, fields, load, mailtoHref, save, type Brief } from '../../lib/brief';
+  import { composeNote, fields, load, mailtoHref, save, whatsappLink, type Brief } from '../../lib/brief';
 
   for (const form of document.querySelectorAll<HTMLFormElement>('[data-enquiry]')) {
     const preview = form.querySelector<HTMLElement>('[data-preview]')!;
@@ -100,6 +101,13 @@ const notes = Object.fromEntries(symptoms.map((s) => [s.id, s.note]));
       if (!text) { status.textContent = 'Fill in a line or pick something familiar first.'; input('business').focus(); }
       return text;
     };
+
+    form.querySelector('[data-whatsapp]')!.addEventListener('click', () => {
+      const text = note();
+      if (!text) return;
+      window.open(whatsappLink(form.dataset.wa!, text), '_blank', 'noopener');
+      status.textContent = 'WhatsApp should open with your note ready. It is not sent until you press send there.';
+    });
 
     form.querySelector('[data-download]')!.addEventListener('click', () => {
       const text = note();

@@ -62,3 +62,6 @@ export const deliveryMode = (config: { enquiryEndpoint: string; enquiryEmail: st
 
 export const mailtoHref = (address: string, note: string) =>
   `mailto:${address}?subject=${encodeURIComponent('About my business')}&body=${encodeURIComponent(note)}`;
+
+export const whatsappLink = (international: string, note: string) =>
+  `https://wa.me/${international}?text=${encodeURIComponent(note)}`;

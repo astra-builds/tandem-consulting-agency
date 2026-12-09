@@ -1,0 +1,75 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { activeClients, client, kpis } from '../../content/demo';
+import type { Metric } from '../../content/demo';
+import { columns, spark } from '../../lib/app/charts';
+import { monthName, num } from '../../lib/app/format';
+
+const labels = Array.from({ length: 6 }, (_, k) => monthName(5 - k, 'short'));
+const show = (m: Metric, v: number) => (m.unit === '%' ? `${v.toFixed(1)}%` : m.unit === '$' ? `$${num(v)}` : num(v));
+// change vs the previous month; "good" depends on whether up or down is better for that metric
+const change = (m: Metric) => { const a = m.series.at(-2)!, b = m.series.at(-1)!; return { pct: ((b - a) / a) * 100, good: m.better === 'up' ? b >= a : b <= a }; };
+const insights = activeClients.flatMap((c) => (kpis[c.id] ?? []).map((m) => ({ c, m, ...change(m) })))
+  .filter((x) => Math.abs(x.pct) >= 3).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 6);
+const readable = (x: (typeof insights)[number]) => `${x.c.name}: ${x.m.label.toLowerCase()} ${x.pct >= 0 ? 'rose' : 'fell'} ${Math.abs(x.pct).toFixed(1)}% on last month`;
+const sources = ['Website analytics', 'Sales system', 'Social platforms', 'Accounting'];
+const reportState: Record<string, string> = { saffron: 'Late' };
+---
+<App space="os" title="Growth & Reports">
+  <PageHead title="Growth & Reports" lead="Client KPIs, performance and business insights.">
+    <a class="btn" href="/portal/reports"><Icon name="arrow" class="sm" />See a client’s portal report</a>
+  </PageHead>
+
+  <div class="grid">
+    <section class="panel s8" aria-labelledby="k-h">
+      <div class="panel-head"><h2 id="k-h">Client KPIs</h2><p>Six months, sample figures</p></div>
+      <div data-tabs>
+        <div class="tabs" role="tablist" aria-label="Choose a client">
+          {activeClients.map((c, i) => (<button role="tab" id={`tab-${c.id}`} aria-controls={`pn-${c.id}`} aria-selected={i === 0} data-hash={c.id}>{c.name}</button>))}
+        </div>
+      </div>
+      {activeClients.map((c, i) => (
+        <div id={`pn-${c.id}`} role="tabpanel" aria-labelledby={`tab-${c.id}`} hidden={i > 0} class="kpis">
+          {(kpis[c.id] ?? []).map((m) => { const ch = change(m); return (
+            <article class="kpi panel flat">
+              <h3 class="muted kpi-t">{m.label}</h3>
+              <p class="kpi-v">{show(m, m.series.at(-1)!)}</p>
+              <p class="chip" data-tone={ch.good ? 'good' : 'bad'}>{ch.pct >= 0 ? 'Up' : 'Down'} {Math.abs(ch.pct).toFixed(1)}%</p>
+              <div set:html={columns(m.series, labels, { fmt: (v) => show(m, v), label: `${m.label} over six months, now ${show(m, m.series.at(-1)!)}` })} />
+            </article>); })}
+        </div>
+      ))}
+    </section>
+
+    <div class="s4 stack-col">
+      <section class="panel" aria-labelledby="i-h">
+        <div class="panel-head"><h2 id="i-h">What changed</h2><p>Biggest moves this month</p></div>
+        <ul class="rows">
+          {insights.map((x) => (<li class="row"><span class="glyph" data-tone={x.good ? 'good' : 'bad'}><Icon name={x.pct >= 0 ? 'trend' : 'alert'} class="sm" /></span><span class="row-title">{readable(x)}</span><span class="chip" data-tone={x.good ? 'good' : 'bad'}>{x.good ? 'Good' : 'Watch'}</span></li>))}
+        </ul>
+      </section>
+      <section class="panel" aria-labelledby="r-h">
+        <div class="panel-head"><h2 id="r-h">Monthly reports</h2><p>Due on the first working day</p></div>
+        <ul class="rows">
+          {activeClients.map((c) => (<li class="row"><span class="row-title">{c.name}</span><span></span><span class="chip" data-tone={reportState[c.id] ? 'bad' : 'good'}>{reportState[c.id] ?? 'Sent'}</span></li>))}
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="s-h">
+    <div class="panel-head"><h2 id="s-h">Where the numbers come from</h2><a href="/os/settings#integrations">Connect sources</a></div>
+    <p class="muted">Figures here are sample data. Once sources are connected, each KPI is pulled from them on the first working day.</p>
+    <ul class="sources">{sources.map((s) => (<li class="chip" data-tone="quiet">{s}</li>))}</ul>
+  </section>
+</App>
+
+<style>
+  .kpis { margin-top: 1.1rem; } .kpi { padding: 1rem; gap: 0.4rem; border: 1px solid var(--line); }
+  .kpi-t { font-size: var(--t-s); font-weight: 620; } .kpi-v { font-size: var(--t-xl); font-weight: 580; letter-spacing: -0.02em; line-height: 1.1; }
+  .kpi .chip { justify-self: start; } .kpi :global(.chart) { margin-top: 0.4rem; }
+  .stack-col { display: grid; gap: 1rem; align-content: start; }
+  .sources { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+</style>

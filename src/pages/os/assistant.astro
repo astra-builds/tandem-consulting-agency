@@ -1,0 +1,83 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { activeClients, client, person, project, team } from '../../content/demo';
+import { attention, deadlines, outstanding, overdueInvoices, overdueTotal, profitability, receivedLastMonth, receivedThisMonth, taskReason, underway, workload } from '../../lib/app/derive';
+import { diffDays, fmtShort, money, rel } from '../../lib/app/format';
+
+type A = { say: string; items?: string[] };
+const answers: Record<string, A> = {
+  overdue: overdueInvoices.length ? { say: `${overdueInvoices.length} invoices are overdue, ${money(overdueTotal)} in total.`, items: overdueInvoices.map((i) => `${client(i.clientId).name}: ${money(i.amount)}, ${i.id}, ${-diffDays(i.due)} days late`) } : { say: 'No invoice is overdue right now.' },
+  money: { say: `${money(receivedThisMonth)} has been received this month, against ${money(receivedLastMonth)} for all of last month. ${money(outstanding)} is still outstanding.` },
+  deadlines: { say: `${deadlines(7).filter((d) => diffDays(d.due) >= 0).length} deliverables are due in the next seven days.`, items: deadlines(7).map((d) => `${d.title} for ${client(d.clientId).name}, ${diffDays(d.due) < 0 ? `${-diffDays(d.due)} days late` : `due ${rel(d.due)}`}`) },
+  attention: { say: `${attention.length} tasks need attention.`, items: attention.map((t) => `${t.title} (${person(t.owner).name}, ${taskReason(t).toLowerCase()})`) },
+  load: { say: team.some((m) => workload(m.id).pct > 100) ? `${team.filter((m) => workload(m.id).pct > 100).map((m) => m.name).join(' and ')} is over capacity.` : 'Nobody is over capacity.', items: team.map((m) => `${m.name}: ${workload(m.id).hours} of ${m.capacity} hours a week, ${workload(m.id).pct}%`) },
+  clients: { say: `${activeClients.length} clients are active.`, items: activeClients.map((c) => `${c.name}, ${c.kind.toLowerCase()}, ${c.health === 'good' ? 'healthy' : c.health === 'watch' ? 'worth watching' : 'at risk'}`) },
+  risk: { say: 'These clients need the most care right now.', items: activeClients.filter((c) => c.health !== 'good').map((c) => `${c.name}: ${c.note}`) },
+  margin: (() => { const p = profitability().sort((a, b) => a.margin - b.margin); return { say: `${p[0].client.name} has the thinnest margin at ${p[0].margin}%.`, items: p.map((x) => `${x.client.name}: ${x.margin}%`) }; })(),
+  projects: { say: `${underway.length} projects are underway.`, items: underway.map((p) => `${p.name} for ${client(p.clientId).name}, ${p.progress}% done, due ${fmtShort(new Date(Date.now() + p.due * 86_400_000))}`) },
+  fallback: { say: 'I can answer questions about overdue invoices, money received, deadlines, tasks that need attention, team workload, clients, margins and projects. Try one of the suggestions.' },
+};
+const keys: [string, string[]][] = [
+  ['overdue', ['overdue', 'unpaid', 'late invoice', 'chase']], ['money', ['money', 'received', 'revenue', 'cash', 'income', 'paid this']],
+  ['deadlines', ['deadline', 'due', 'deliver', 'upcoming', 'this week']], ['attention', ['attention', 'blocked', 'late task', 'stuck', 'tasks']],
+  ['load', ['workload', 'overload', 'capacity', 'busy', 'team']], ['risk', ['risk', 'worried', 'unhappy', 'trouble']],
+  ['margin', ['margin', 'profit', 'profitab']], ['projects', ['project', 'underway', 'in progress']], ['clients', ['client', 'how many']],
+];
+const suggestions = ['Which invoices are overdue?', 'How much money came in this month?', 'What is due this week?', 'Who is over capacity?', 'Which clients are at risk?', 'Which client has the thinnest margin?'];
+---
+<App space="os" title="AI Assistant">
+  <PageHead title="AI Assistant" lead="Ask questions and interact with agency data.">
+    <span class="chip" data-tone="warn">Preview</span>
+  </PageHead>
+
+  <section class="panel chat" aria-labelledby="chat-h">
+    <h2 id="chat-h" class="sr-only">Conversation</h2>
+    <p class="hint note">This preview answers from the sample data on this page. No AI model is connected, so it understands a short list of questions.</p>
+    <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation">
+      <div class="msg bot"><div class="bubble"><p>Ask me about the agency. For example, which invoices are overdue, or who is over capacity.</p></div></div>
+    </div>
+    <ul class="ideas" aria-label="Suggested questions">{suggestions.map((s) => (<li><button class="btn sm" type="button" data-ask={s}>{s}</button></li>))}</ul>
+    <form class="ask" id="ask">
+      <label class="sr-only" for="q">Your question</label>
+      <input class="input" id="q" name="q" autocomplete="off" placeholder="Ask about clients, projects, invoices or the team" />
+      <button class="btn primary" type="submit"><Icon name="send" class="sm" />Ask</button>
+    </form>
+  </section>
+  <script type="application/json" id="ai-data" set:html={JSON.stringify({ answers, keys })} />
+</App>
+
+<script>
+  type A = { say: string; items?: string[] };
+  const data = JSON.parse(document.getElementById('ai-data')!.textContent!) as { answers: Record<string, A>; keys: [string, string[]][] };
+  const log = document.getElementById('log')!, form = document.getElementById('ask') as HTMLFormElement, input = document.getElementById('q') as HTMLInputElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pick = (q: string) => { const t = q.toLowerCase(); return data.keys.find(([, w]) => w.some((x) => t.includes(x)))?.[0] ?? 'fallback'; };
+  const add = (who: 'you' | 'bot', text: string) => {
+    const m = document.createElement('div'); m.className = `msg ${who === 'you' ? 'you' : 'bot'}`;
+    const b = document.createElement('div'); b.className = 'bubble'; const p = document.createElement('p'); p.textContent = text; b.append(p); m.append(b); log.append(m); log.scrollTop = log.scrollHeight; return b;
+  };
+  async function ask(q: string) {
+    if (!q.trim()) return; add('you', q); input.value = '';
+    const a = data.answers[pick(q)]; const b = add('bot', '');
+    const p = b.querySelector('p')!; p.textContent = '';
+    if (calm) p.textContent = a.say; else for (const w of a.say.split(' ')) { p.textContent += (p.textContent ? ' ' : '') + w; await new Promise((r) => setTimeout(r, 22)); }
+    if (a.items?.length) { const ul = document.createElement('ul'); for (const i of a.items) { const li = document.createElement('li'); li.textContent = i; ul.append(li); } b.append(ul); }
+    log.scrollTop = log.scrollHeight;
+  }
+  form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
+  for (const b of document.querySelectorAll<HTMLElement>('[data-ask]')) b.addEventListener('click', () => ask(b.dataset.ask!));
+</script>
+
+<style>
+  .chat { grid-template-rows: auto 1fr auto auto; min-height: min(38rem, 70svh); max-width: 52rem; width: 100%; }
+  .note { padding-bottom: 0.2rem; }
+  .log { display: grid; align-content: start; gap: 0.9rem; max-height: 26rem; min-height: 12rem; overflow-y: auto; padding: 0.3rem 0.2rem; }
+  .msg { display: flex; } .msg.you { justify-content: flex-end; }
+  .bubble { max-width: 38rem; padding: 0.8rem 1rem; background: var(--s2); border: 1px solid var(--line); border-radius: 0 var(--bend-lg) 0 var(--bend-lg); display: grid; gap: 0.5rem; }
+  .you .bubble { background: var(--ink); color: var(--on-ink); border-color: var(--ink); border-radius: var(--bend-lg) 0 var(--bend-lg) 0; }
+  .bubble ul { display: grid; gap: 0.35rem; padding-left: 1.1rem; list-style: disc; font-size: var(--t-s); color: var(--ink2); } .bubble li::marker { color: var(--brass); }
+  .ideas { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .ask { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; }
+</style>

@@ -3,8 +3,8 @@ import { symptoms } from '../../content/symptoms';
 ---
 <section class="section symptoms" data-tone="ivory" data-symptoms>
   <div class="head split">
-    <h2 class="title" data-lines>Which of these sounds like your business?</h2>
-    <p class="lead">Pick any that do. They carry through to your note at the end of the page.</p>
+    <h2 class="title" data-lines>Where does the work stop paying off?</h2>
+    <p class="lead">Choose the lines you recognise. They’ll carry into your note at the end.</p>
   </div>
   <ul>
     {symptoms.map((s) => (
@@ -16,14 +16,14 @@ import { symptoms } from '../../content/symptoms';
           <span class="tick" aria-hidden="true">
             <svg viewBox="0 0 40 40"><path class="plus" d="M20 8V32M8 20H32" /><path class="done" d="M9 21 17 29 32 11" /></svg>
           </span>
-          <span class="check"><span><b>We would look at:</b> {s.check}</span></span>
+          <span class="check"><span><b>First, we’d examine:</b> {s.check}</span></span>
         </label>
       </li>
     ))}
   </ul>
   <div class="tally">
-    <p aria-live="polite" data-tally>Nothing picked yet.</p>
-    <a class="btn" href="#start" data-magnetic>Show us your business</a>
+    <p aria-live="polite" data-tally>Choose any that sound familiar.</p>
+    <a class="btn" href="#start" data-magnetic>Start with the facts</a>
   </div>
 </section>
 

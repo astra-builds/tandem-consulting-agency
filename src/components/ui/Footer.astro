@@ -1,10 +1,10 @@
 ---
 import Logo from './Logo.astro';
-import { nav, primaryAction, site } from '../../config/site';
+import { emailHref, nav, primaryAction, site, whatsappHref } from '../../config/site';
 ---
 <footer class="foot" data-tone="night">
   <div class="top">
-    <p class="claim">We exist to make<br />businesses more money.</p>
+    <p class="claim">Make the work<br />pay its way.</p>
     <nav aria-label="Footer">
       <ul>{[...nav, primaryAction].map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
     </nav>
@@ -12,7 +12,8 @@ import { nav, primaryAction, site } from '../../config/site';
   <div class="giant" data-giant aria-hidden="true"><Logo /></div>
   <div class="base">
     <p>© {new Date().getFullYear()} {site.name}</p>
-    {site.enquiryEmail && <a href={`mailto:${site.enquiryEmail}`}>{site.enquiryEmail}</a>}
+    <a href={whatsappHref()} target="_blank" rel="noopener">WhatsApp {site.whatsapp.display}</a>
+    <a href={emailHref}>{site.enquiryEmail}</a>
     <a href="#main">Back to top</a>
   </div>
 </footer>

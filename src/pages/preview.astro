@@ -1,0 +1,61 @@
+---
+import '@fontsource-variable/urbanist';
+import '../styles/tokens.css';
+import Logo from '../components/ui/Logo.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Preview | Tandem Consulting</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="doors">
+      <a class="door ivory" href="/portal" aria-labelledby="p-h">
+        <span class="brand"><Logo /></span>
+        <span class="body">
+          <span class="tag">For clients</span>
+          <h1 id="p-h">Client portal</h1>
+          <p>One calm place to see progress, read monthly reports, download invoices and ask us for things.</p>
+          <span class="go">Open the sample portal</span>
+        </span>
+      </a>
+      <a class="door night" href="/os" aria-labelledby="o-h">
+        <span class="brand" aria-hidden="true"></span>
+        <span class="body">
+          <span class="tag">For the team</span>
+          <h2 id="o-h">Tandem OS</h2>
+          <p>The agency’s operating environment. Open it in the morning and see how the day looks.</p>
+          <span class="go">Open the sample workspace</span>
+        </span>
+      </a>
+    </main>
+    <p class="note">Preview with sample data. No client exists yet, so every name and number is invented.</p>
+  </body>
+</html>
+
+<style is:global>
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body { margin: 0; min-height: 100svh; font-family: var(--font); background: var(--night); color: var(--ivory); -webkit-font-smoothing: antialiased; }
+  .doors { display: grid; min-height: 100svh; }
+  @media (min-width: 52rem) { .doors { grid-template-columns: 1fr 1fr; } }
+  .door { position: relative; display: grid; align-content: space-between; gap: 4rem; padding: clamp(1.5rem, 4vw, 4rem); text-decoration: none; overflow: hidden; isolation: isolate; transition: flex 0.6s; }
+  .door.ivory { background: var(--ivory); color: var(--night); --logo-size: 1.2rem; }
+  .door.night { background: var(--night); color: var(--ivory); }
+  .door::before { content: ''; position: absolute; z-index: -1; right: -20%; top: -10%; width: 90%; height: 120%; clip-path: polygon(40% 0, 100% 0, 100% 62%, 78% 62%, 18% 100%, 0 100%, 40% 52%); background: linear-gradient(210deg, rgb(12 11 10 / 0.16), transparent 70%); transition: translate 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+  .door.night::before { background: linear-gradient(210deg, rgb(241 233 222 / 0.12), transparent 70%); }
+  .door:hover::before, .door:focus-visible::before { translate: -3% 3%; }
+  .door:focus-visible { outline: 3px solid var(--brass, #d6b26e); outline-offset: -10px; }
+  .body { display: grid; gap: 1rem; max-width: 26rem; }
+  .tag { font-size: 0.9rem; font-weight: 650; opacity: 0.7; }
+  .door h1, .door h2 { font-size: clamp(2.4rem, 1.4rem + 3.4vw, 4.4rem); font-weight: 450; letter-spacing: -0.035em; line-height: 1; margin: 0; }
+  .door p { margin: 0; font-size: 1.12rem; line-height: 1.5; opacity: 0.8; text-wrap: pretty; }
+  .go { display: inline-flex; width: max-content; margin-top: 1rem; padding: 0.95rem 1.5rem; font-weight: 700; background: var(--night); color: var(--ivory); border-radius: 0 18px 0 18px; transition: translate 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .night .go { background: var(--ivory); color: var(--night); }
+  .door:hover .go { translate: 6px 0; }
+  .note { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 0.7rem 1rem; text-align: center; font-size: 0.85rem; font-weight: 600; background: rgb(12 11 10 / 0.9); color: var(--stone); backdrop-filter: blur(6px); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>

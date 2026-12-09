@@ -1,0 +1,47 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { documents, invoiceStatus, invoices, portalClient as me } from '../../content/demo';
+import { addDays, fmtDate, fmtShort, iso, money, rel } from '../../lib/app/format';
+
+const mine = invoices.filter((i) => i.clientId === me.id);
+const paid = mine.filter((i) => i.paidOn);
+const open = mine.filter((i) => !i.paidOn);
+const paidTotal = paid.reduce((a, i) => a + i.amount, 0);
+const reports = documents.filter((d) => d.kind === 'Audit' || d.kind === 'Report');
+const csvAll = JSON.stringify([['Invoice', 'Issued', 'Due', 'Amount', 'Status', 'Note'], ...mine.map((i) => [i.id, iso(i.issued), iso(i.due), String(i.amount), invoiceStatus(i), i.memo])]);
+const one = (i: (typeof mine)[number]) => JSON.stringify([['Invoice', i.id], ['Client', me.name], ['Issued', iso(i.issued)], ['Due', iso(i.due)], ['Description', 'Amount'], [i.memo, String(i.amount)], ['Total', String(i.amount)], ['Status', invoiceStatus(i)]]);
+---
+<App space="portal" title="Invoices">
+  <PageHead title="Invoices" lead="Download invoices and financial reports.">
+    <button class="btn" type="button" data-download="harbor-vine-invoices-sample.csv" data-csv={csvAll}><Icon name="download" class="sm" />Download all invoices</button>
+  </PageHead>
+
+  <section class="panel" aria-label="Summary"><dl class="stats">
+    <div class="stat"><dt>Paid so far</dt><dd>{money(paidTotal)}<small>{paid.length} invoices</small></dd></div>
+    <div class="stat"><dt>Waiting to be paid</dt><dd>{money(open.reduce((a, i) => a + i.amount, 0))}<small data-tone="good">{open.length ? `${open.length} open` : 'Nothing is due'}</small></dd></div>
+    <div class="stat"><dt>Monthly fee</dt><dd>{money(me.retainer)}</dd></div>
+    <div class="stat"><dt>With Tandem for</dt><dd>{me.monthsWith} months</dd></div>
+  </dl></section>
+
+  <section class="panel tight" aria-labelledby="ih">
+    <div class="panel-head"><h2 id="ih">Your invoices</h2><p>Newest first</p></div>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th scope="col">Invoice</th><th scope="col">For</th><th scope="col">Issued</th><th scope="col">Status</th><th scope="col" class="r">Amount</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead>
+      <tbody>{mine.map((i) => { const s = invoiceStatus(i); return (
+        <tr><td><b>{i.id}</b></td><td>{i.memo}</td><td class="num">{fmtShort(i.issued)}</td>
+          <td><span class="chip" data-tone={s === 'paid' ? 'good' : s === 'overdue' ? 'bad' : 'warn'}>{s === 'paid' ? `Paid ${fmtShort(i.paidOn!)}` : s === 'overdue' ? 'Overdue' : `Due ${rel(i.due)}`}</span></td>
+          <td class="r num"><b>{money(i.amount)}</b></td>
+          <td class="r"><button class="btn sm" type="button" data-download={`${i.id.toLowerCase()}-sample.csv`} data-csv={one(i)} aria-label={`Download ${i.id}`}><Icon name="download" class="sm" />Download</button></td></tr>); })}
+      </tbody></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="fr">
+    <div class="panel-head"><h2 id="fr">Financial reports</h2><a href="/portal/documents">All documents</a></div>
+    <ul class="rows">{reports.map((d) => (
+      <li class="row"><span class="glyph"><Icon name="bar" class="sm" /></span><span><span class="row-title">{d.title}</span><br /><span class="row-sub">{d.kind}, shared {fmtDate(addDays(d.shared))}, {d.size}</span></span>
+        <button class="btn sm" type="button" data-download={`${d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sample.txt`} data-body={`Sample file: ${d.title}\nThis is placeholder content from the Tandem client portal preview.`}><Icon name="download" class="sm" />Download</button></li>
+    ))}</ul>
+  </section>
+</App>

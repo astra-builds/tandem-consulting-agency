@@ -1,14 +1,14 @@
 export type Lane = 'first' | 'next' | 'wait';
 export const lanes: { id: Lane; title: string; why: string }[] = [
-  { id: 'first', title: 'Fix first', why: 'Close to money and quick to change.' },
-  { id: 'next', title: 'Fix next', why: 'Worth more, but needs groundwork.' },
-  { id: 'wait', title: 'Leave for now', why: 'Costs a lot before it returns anything.' },
+  { id: 'first', title: 'Act first', why: 'Near to revenue, with a practical route to change.' },
+  { id: 'next', title: 'Prepare next', why: 'Promising value, once the groundwork is in place.' },
+  { id: 'wait', title: 'Hold for now', why: 'High effort, with little evidence of a return yet.' },
 ];
 export const jobs: { lane: Lane; name: string; reason: string }[] = [
-  { lane: 'first', name: 'Quotes nobody follows up', reason: 'The buyer has already asked.' },
-  { lane: 'first', name: 'Invoices sent late', reason: 'The work is already done.' },
-  { lane: 'next', name: 'Prices that were never tested', reason: 'Needs margin figures first.' },
-  { lane: 'next', name: 'No path back for past customers', reason: 'Needs a clean customer list.' },
-  { lane: 'wait', name: 'A full website rebuild', reason: 'Fix the pages that get enquiries before all of them.' },
-  { lane: 'wait', name: 'Another social media channel', reason: 'Nothing yet shows buyers are there.' },
+  { lane: 'first', name: 'Open quotes without a next step', reason: 'A buyer has already shown intent.' },
+  { lane: 'first', name: 'Completed work awaiting an invoice', reason: 'The value has been delivered; billing can follow.' },
+  { lane: 'next', name: 'Prices not checked against margin', reason: 'Start with a clear view of delivery costs.' },
+  { lane: 'next', name: 'Past customers with no follow-up plan', reason: 'First bring customer records together.' },
+  { lane: 'wait', name: 'A full website rebuild', reason: 'Improve the pages already generating enquiries first.' },
+  { lane: 'wait', name: 'A new social media channel', reason: 'Confirm your buyers use it before adding the work.' },
 ];

@@ -1,0 +1,113 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import Avatar from '../../components/app/Avatar.astro';
+import { deliverables, documents, invoiceStatus, invoices, kpis, person, portalClient as me, projects, tasks } from '../../content/demo';
+import { spark } from '../../lib/app/charts';
+import { addDays, diffDays, fmtShort, money, monthName, num, rel, today } from '../../lib/app/format';
+
+const mine = projects.filter((p) => p.clientId === me.id);
+const lane = (svc: string) => mine.find((p) => p.service === svc)!;
+const lanes = [
+  { svc: 'Website', icon: 'home', note: 'Your site and online ordering' },
+  { svc: 'Social media', icon: 'send', note: 'Posts, replies and growth' },
+  { svc: 'Financial audit', icon: 'coins', note: 'Where money slips out' },
+  { svc: 'Operations', icon: 'layers', note: 'How the day-to-day runs' },
+];
+const dels = deliverables.filter((d) => d.clientId === me.id);
+const waiting = dels.filter((d) => d.status === 'awaiting-client' || d.status === 'in-review');
+const coming = dels.filter((d) => d.status !== 'delivered').sort((a, b) => a.due.getTime() - b.due.getTime()).slice(0, 4);
+const nextReport = dels.find((d) => d.title === 'Monthly performance report')!;
+const k = kpis[me.id];
+const pick = ['orders', 'visits', 'food'].map((key) => k.find((m) => m.key === key)!);
+const delta = (s: number[]) => ((s.at(-1)! - s.at(-2)!) / s.at(-2)!) * 100;
+const inv = invoices.filter((i) => i.clientId === me.id).slice(0, 3);
+const docs = documents.slice(2, 5);
+const first = me.contacts[0].name.split(' ')[0];
+const lead = person('daniel');
+const unitFmt = (u: string, v: number) => (u === '%' ? `${v.toFixed(1)}%` : num(v));
+---
+<App space="portal" title="Home">
+  <section class="hello panel" aria-labelledby="hi">
+    <div>
+      <p class="muted"><span data-greeting>Hello.</span> This is where {me.name} stands.</p>
+      <h1 id="hi">{first}, <a href="/portal/projects">{mine.length} pieces of work</a> are moving{waiting.length ? <>, and <a href="/portal/deliverables">{waiting.length === 1 ? 'one thing needs' : `${waiting.length} things need`} you</a></> : null}.</h1>
+      <p class="lead">Your next monthly report arrives {rel(nextReport.due)}. Ask {lead.name.split(' ')[0]}, your account lead, for anything in between.</p>
+      <div class="actions"><a class="btn primary" href="/portal/requests"><Icon name="plus" class="sm" />Send a request</a><a class="btn" href="/portal/reports">Read the latest report</a></div>
+    </div>
+    <aside class="wait" aria-labelledby="wt">
+      <h2 id="wt">Waiting on you</h2>
+      {waiting.length ? (
+        <ul class="rows">{waiting.map((d) => (
+          <li class="row"><span class="glyph" data-tone="warn"><Icon name="clock" class="sm" /></span><span><span class="row-title">{d.title}</span><br /><span class="row-sub">{d.note}</span></span><a class="btn sm" href="/portal/deliverables">Review</a></li>
+        ))}</ul>
+      ) : <div class="empty"><strong>You are all caught up.</strong><span>Nothing needs your attention.</span></div>}
+    </aside>
+  </section>
+
+  <section aria-labelledby="sv"><h2 id="sv" class="sec">Your four services</h2>
+    <ul class="grid lanes">
+      {lanes.map((l, i) => { const p = lane(l.svc); return (
+        <li class="panel s3">
+          <div class="who"><span class="glyph"><Icon name={l.icon} class="sm" /></span><div><h3>{l.svc}</h3><p class="row-sub">{l.note}</p></div></div>
+          <p class="big num">{p.progress}<span>%</span></p>
+          <span class="bar" style={`--v:${p.progress};--d:${0.1 + i * 0.08}s`} data-tone={p.status === 'review' ? 'warn' : undefined} role="img" aria-label={`${p.progress}% complete`}><i></i></span>
+          <p class="row-sub">{p.status === 'review' ? 'With you for review' : 'In progress'}, due {fmtShort(addDays(p.due))}</p>
+          <p class="own"><Avatar name={person(p.owner).name} /><span>{person(p.owner).name}</span></p>
+        </li>); })}
+    </ul>
+  </section>
+
+  <div class="grid">
+    <section class="panel s7" aria-labelledby="cu">
+      <div class="panel-head"><h2 id="cu">Coming up</h2><a href="/portal/deliverables">All deliverables</a></div>
+      <ul class="rows">{coming.map((d) => (
+        <li class="row"><time class="date" datetime={d.due.toISOString().slice(0, 10)}><small>{d.due.toLocaleDateString('en-GB', { month: 'short' })}</small><b>{d.due.getDate()}</b></time>
+          <span><span class="row-title">{d.title}</span><br /><span class="row-sub">{d.status === 'awaiting-client' ? 'Needs your approval' : d.status === 'in-review' ? 'Ready for your review' : d.status === 'draft' ? 'We are drafting this' : 'Planned'}</span></span>
+          <span class="row-end">{rel(d.due)}</span></li>
+      ))}</ul>
+    </section>
+
+    <section class="panel s5" aria-labelledby="lr">
+      <div class="panel-head"><h2 id="lr">Latest numbers</h2><a href="/portal/reports">Full report</a></div>
+      <ul class="rows">{pick.map((m) => { const d = delta(m.series); const good = m.better === 'up' ? d >= 0 : d <= 0; return (
+        <li class="row"><span><span class="row-title">{m.label}</span><br /><span class="row-sub"><span class="chip" data-tone={good ? 'good' : 'bad'}>{d >= 0 ? 'Up' : 'Down'} {Math.abs(d).toFixed(1)}%</span> on last month</span></span>
+          <span set:html={spark(m.series, { good })} class="sp" /><span class="row-end"><strong>{unitFmt(m.unit, m.series.at(-1)!)}</strong></span></li>); })}
+      </ul>
+    </section>
+
+    <section class="panel s6" aria-labelledby="rf">
+      <div class="panel-head"><h2 id="rf">New files for you</h2><a href="/portal/documents">All documents</a></div>
+      <ul class="rows">{docs.map((d) => (
+        <li class="row"><span class="glyph"><Icon name="file" class="sm" /></span><span><span class="row-title">{d.title}</span><br /><span class="row-sub">{d.kind}, {d.size}</span></span>
+          <button class="btn sm icon-only" type="button" aria-label={`Download ${d.title}`} data-download={`${d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sample.txt`} data-body={`Sample file: ${d.title}\nThis is placeholder content from the Tandem client portal preview.`}><Icon name="download" class="sm" /></button></li>
+      ))}</ul>
+    </section>
+
+    <section class="panel s6" aria-labelledby="iv">
+      <div class="panel-head"><h2 id="iv">Invoices</h2><a href="/portal/invoices">All invoices</a></div>
+      <ul class="rows">{inv.map((i) => { const s = invoiceStatus(i); return (
+        <li class="row"><span class="glyph"><Icon name="coins" class="sm" /></span><span><span class="row-title">{i.id}</span><br /><span class="row-sub">{i.memo}</span></span>
+          <span class="row-end"><strong>{money(i.amount)}</strong><span class="chip" data-tone={s === 'paid' ? 'good' : s === 'overdue' ? 'bad' : 'warn'}>{s === 'paid' ? 'Paid' : s === 'overdue' ? 'Overdue' : 'Due soon'}</span></span></li>); })}
+      </ul>
+    </section>
+  </div>
+</App>
+
+<style>
+  .hello { display: grid; gap: 2rem 3rem; padding: clamp(1.4rem, 3vw, 2.6rem); border-radius: 0 var(--bend-lg) 0 var(--bend-lg); overflow: hidden; }
+  @media (min-width: 66rem) { .hello { grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr); align-items: start; } }
+  .hello h1 { font-size: clamp(1.9rem, 1.1rem + 2.3vw, 3rem); font-weight: 400; letter-spacing: -0.03em; line-height: 1.12; margin: 0.9rem 0 1.1rem; max-width: 20em; }
+  .hello h1 a { font-weight: 620; text-decoration: none; background: linear-gradient(var(--brass), var(--brass)) 0 100% / 100% 2px no-repeat; padding-bottom: 0.04em; }
+  .hello .lead { color: var(--ink2); max-width: 44ch; margin-bottom: 1.4rem; }
+  .wait { padding: 1.1rem 1.2rem; background: color-mix(in srgb, var(--brass) 9%, var(--s2)); border: 1px solid color-mix(in srgb, var(--brass) 40%, transparent); border-radius: 0 var(--bend-lg) 0 var(--bend-lg); display: grid; gap: 0.8rem; }
+  .wait h2 { font-size: var(--t-l); }
+  .sec { font-size: var(--t-l); margin-bottom: 0.8rem; }
+  .lanes { list-style: none; } .lanes .panel { gap: 0.8rem; } .lanes h3 { font-size: var(--t-m); }
+  .big { font-size: var(--t-2xl); font-weight: 480; letter-spacing: -0.03em; line-height: 1; } .big span { font-size: var(--t-l); color: var(--ink3); margin-left: 0.1rem; }
+  .own { display: flex; align-items: center; gap: 0.6rem; font-size: var(--t-s); font-weight: 620; color: var(--ink2); } .own .avatar { width: 1.6rem; height: 1.6rem; font-size: 0.65rem; }
+  .date { display: grid; place-items: center; width: 3rem; height: 3.2rem; background: var(--s2); border: 1px solid var(--line); border-radius: 0 var(--bend) 0 var(--bend); line-height: 1.05; }
+  .date small { font-size: var(--t-xs); color: var(--ink3); font-weight: 650; } .date b { font-size: var(--t-l); font-weight: 620; }
+  .sp { width: 5.5rem; } .sp :global(.spark) { height: 2rem; }
+  .row .sp + .row-end { min-width: 3.6rem; }
+</style>

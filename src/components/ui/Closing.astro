@@ -2,7 +2,7 @@
 import Edge from './Edge.astro';
 import Planes from './Planes.astro';
 import Enquiry from './Enquiry.astro';
-import { primaryAction } from '../../config/site';
+import { primaryAction, site, whatsappHref, emailHref } from '../../config/site';
 interface Props { form?: boolean; heading?: 'h1' | 'h2'; opening?: boolean }
 const { form = true, heading = 'h2', opening = false } = Astro.props;
 const Title = heading;
@@ -11,9 +11,13 @@ const Title = heading;
   {!opening && <Edge />}
   <div class="art" data-closing-art><Planes id="close" /></div>
   <div class="head">
-    <Title class="big" data-lines>Show us your business.</Title>
-    <p class="lead">Two or three sentences are enough to start. Tell us what is bothering you.</p>
-    {!form && <p><a class="btn" href={primaryAction.href} data-magnetic>Write your note</a></p>}
+    <Title class="big" data-lines>Let’s look at the numbers.</Title>
+    <p class="lead">A few sentences are enough to begin. Tell us where the work feels harder than the return, and we’ll take it from there.</p>
+    <ul class="reach" aria-label="Contact us directly">
+      <li><a href={whatsappHref()} target="_blank" rel="noopener"><span>WhatsApp</span>{site.whatsapp.display}</a></li>
+      <li><a href={emailHref}><span>Email</span>{site.enquiryEmail}</a></li>
+    </ul>
+    {!form && <p><a class="btn" href={primaryAction.href} data-magnetic>Share what’s happening</a></p>}
   </div>
   {form && <Enquiry />}
 </section>
@@ -26,6 +30,10 @@ const Title = heading;
   .short .head { min-height: 62svh; }
   .opening .head { min-height: 0; padding-bottom: clamp(3rem, 9vh, 7rem); }
   .big { font-size: var(--step-4); line-height: 1; letter-spacing: -0.038em; max-width: 9ch; margin: 0; }
+  .reach { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; }
+  .reach a { display: grid; text-decoration: none; font-size: var(--step-1); font-weight: 500; letter-spacing: -0.015em; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; transition: border-color 0.3s; }
+  .reach a:hover, .reach a:focus-visible { border-color: var(--ivory); }
+  .reach span { font-size: 0.9rem; font-weight: 600; color: var(--stone); letter-spacing: 0; }
   .closing :global(.enquiry) { position: relative; z-index: 1; }
   @media (max-width: 56rem) { .art { opacity: 0.24; } }
 </style>

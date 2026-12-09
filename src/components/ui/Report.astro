@@ -1,9 +1,9 @@
 ---
 const findings = [
-  { title: 'Quotes go cold', saw: 'Most open quotes show no second contact.', fix: 'A follow-up date and owner on every quote.', when: 'First' },
-  { title: 'Invoices leave late', saw: 'Work finished one week is billed the next, or later.', fix: 'Invoice raised when the job is closed.', when: 'First' },
-  { title: 'Ad spend cannot be traced', saw: 'Clicks are counted. Sales from them are not.', fix: 'Track each enquiry through to payment.', when: 'Next' },
-  { title: 'Repeat buyers are invisible', saw: 'The customer list lives in three places.', fix: 'One list, then a reason to come back.', when: 'Next' },
+  { title: 'Open quotes without follow-up', saw: 'Most open quotes have no recorded second contact.', fix: 'Assign an owner and a follow-up date to every quote.', when: 'First' },
+  { title: 'Completed work billed late', saw: 'Jobs closed one week are invoiced the next, or later.', fix: 'Raise the invoice as part of closing each job.', when: 'First' },
+  { title: 'Ad spend not tied to sales', saw: 'Clicks are counted; resulting enquiries and payments are not.', fix: 'Track each enquiry through to payment.', when: 'Next' },
+  { title: 'No clear route to repeat work', saw: 'Customer records are split across three places.', fix: 'Bring records together, then define a useful reason to return.', when: 'Next' },
 ];
 ---
 <figure class="report" data-report>
@@ -23,7 +23,7 @@ const findings = [
       ))}
     </ul>
   </div>
-  <figcaption>An illustration of the kind of document you would receive.</figcaption>
+  <figcaption>Illustrative example of a findings report; not a client result.</figcaption>
 </figure>
 
 <style>

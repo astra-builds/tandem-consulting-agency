@@ -1,0 +1,113 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import Avatar from '../../components/app/Avatar.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { activity, client, clients, deliverables, person, projects } from '../../content/demo';
+import { clientRevenueToDate, invoicesOf } from '../../lib/app/derive';
+import { addDays, fmtDate, fmtShort, money, rel } from '../../lib/app/format';
+import { invoiceStatus } from '../../content/demo';
+
+const healthTone = { good: 'good', watch: 'warn', risk: 'bad' } as const;
+const healthLabel = { good: 'Healthy', watch: 'Watch', risk: 'At risk' } as const;
+const statusLabel = { active: 'Active', onboarding: 'Onboarding', paused: 'Paused' } as const;
+---
+<App space="os" title="Clients">
+  <PageHead title="Clients" lead="Relationships, contacts, contracts and client history.">
+    <button class="btn primary" type="button" data-open="add-client"><Icon name="plus" class="sm" />Add client</button>
+  </PageHead>
+
+  <section class="panel tight" data-filterable aria-label="Client list">
+    <div class="bar-tools">
+      <div class="search"><Icon name="search" class="sm" /><input class="input" type="search" placeholder="Search clients" aria-label="Search clients" data-filter-text /></div>
+      <div class="seg" role="radiogroup" aria-label="Filter by status">
+        {[['all', 'All'], ['active', 'Active'], ['onboarding', 'Onboarding'], ['paused', 'Paused']].map(([v, l], i) => (<label><input type="radio" name="status" value={v} checked={i === 0} data-filter-status /><span>{l}</span></label>))}
+      </div>
+      <p class="hint"><span data-visible>{clients.length}</span> of {clients.length} shown</p>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col">Health</th><th scope="col">Services</th><th scope="col" class="r">Monthly retainer</th><th scope="col">Owner</th><th scope="col">Contract</th></tr></thead>
+        <tbody>
+          {clients.map((c) => (
+            <tr data-item data-status={c.status} data-text={`${c.name} ${c.kind} ${c.services.join(' ')}`}>
+              <td><div class="who"><Avatar name={c.name} /><span><button class="link" type="button" data-open={`c-${c.id}`}>{c.name}</button><br /><span class="row-sub">{c.kind}</span></span></div></td>
+              <td><span class="chip" data-tone={c.status === 'active' ? 'good' : c.status === 'onboarding' ? 'warn' : 'quiet'}>{statusLabel[c.status]}</span></td>
+              <td>{c.status === 'active' ? <span class="chip" data-tone={healthTone[c.health]}>{healthLabel[c.health]}</span> : <span class="muted">Not rated</span>}</td>
+              <td>{c.services.join(', ')}</td>
+              <td class="r num">{c.retainer ? money(c.retainer) : 'None'}</td>
+              <td>{person(c.owner).name}</td>
+              <td>{c.renewIn < 0 ? 'Ended' : `Renews ${rel(addDays(c.renewIn))}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div class="empty pad" data-empty hidden><strong>No client matches.</strong><span>Try a different name or clear the filter.</span></div>
+    </div>
+  </section>
+
+  {clients.map((c) => {
+    const inv = invoicesOf(c.id).slice(0, 4);
+    const log = activity.filter((a) => a.clientId === c.id);
+    const work = projects.filter((p) => p.clientId === c.id);
+    return (
+      <dialog class="drawer" id={`c-${c.id}`} aria-labelledby={`h-${c.id}`}>
+        <div class="sheet">
+          <div class="sheet-head">
+            <div class="who"><Avatar name={c.name} size="lg" /><div><h2 id={`h-${c.id}`}>{c.name}</h2><p class="muted">{c.kind}, with Tandem for {c.monthsWith === 0 ? 'less than a month' : `${c.monthsWith} months`}</p></div></div>
+            <button class="btn icon-only sm" type="button" data-close aria-label="Close"><Icon name="close" /></button>
+          </div>
+          <p>{c.note}</p>
+          <dl class="stats">
+            <div class="stat"><dt>Retainer</dt><dd>{c.retainer ? money(c.retainer) : 'None'}</dd></div>
+            <div class="stat"><dt>Paid to date</dt><dd>{money(clientRevenueToDate(c.id))}</dd></div>
+          </dl>
+          <section class="block"><h3>Contacts</h3>
+            <ul class="rows">{c.contacts.map((p) => (<li class="row"><Avatar name={p.name} /><span><span class="row-title">{p.name}</span><br /><span class="row-sub">{p.role}</span></span><span></span></li>))}</ul></section>
+          <section class="block"><h3>Contract</h3>
+            <dl class="facts"><div><dt>Account owner</dt><dd>{person(c.owner).name}</dd></div><div><dt>Services</dt><dd>{c.services.join(', ')}</dd></div><div><dt>Term</dt><dd>Rolling twelve months</dd></div><div><dt>{c.renewIn < 0 ? 'Ended' : 'Renews'}</dt><dd>{fmtDate(addDays(c.renewIn))}</dd></div></dl></section>
+          <section class="block"><h3>Work</h3>
+            {work.length ? <ul class="rows">{work.map((p) => (<li class="row"><span class="glyph"><Icon name="layers" class="sm" /></span><span><span class="row-title">{p.name}</span><br /><span class="row-sub">{p.service}</span></span><span class="chip" data-tone={p.status === 'done' ? 'good' : p.due < 0 ? 'bad' : 'quiet'}>{p.status === 'done' ? 'Done' : p.due < 0 ? 'Late' : `${p.progress}%`}</span></li>))}</ul> : <p class="muted">No projects yet.</p>}</section>
+          <section class="block"><h3>Recent invoices</h3>
+            {inv.length ? <ul class="rows">{inv.map((i) => (<li class="row"><span class="glyph"><Icon name="file" class="sm" /></span><span><span class="row-title">{i.id}</span><br /><span class="row-sub">{i.memo}</span></span><span class="row-end"><strong>{money(i.amount)}</strong><span class="chip" data-tone={invoiceStatus(i) === 'paid' ? 'good' : invoiceStatus(i) === 'overdue' ? 'bad' : 'warn'}>{invoiceStatus(i) === 'paid' ? 'Paid' : invoiceStatus(i) === 'overdue' ? 'Overdue' : 'Open'}</span></span></li>))}</ul> : <p class="muted">No invoices yet.</p>}</section>
+          <section class="block"><h3>History</h3>
+            {log.length ? <ul class="rows">{log.map((a) => (<li class="row"><span class="glyph"><Icon name="note" class="sm" /></span><span class="row-title">{a.who === 'client' ? c.name : person(a.who).name} {a.text}</span><span class="row-end">{a.hoursAgo < 24 ? `${a.hoursAgo}h ago` : `${Math.round(a.hoursAgo / 24)}d ago`}</span></li>))}</ul> : <p class="muted">Nothing logged recently.</p>}</section>
+        </div>
+      </dialog>
+    );
+  })}
+
+  <dialog class="modal" id="add-client" aria-labelledby="add-h">
+    <form method="dialog" id="add-form" class="form">
+      <div class="sheet-head"><h2 id="add-h">Add a client</h2><button class="btn icon-only sm" type="button" data-close aria-label="Close"><Icon name="close" /></button></div>
+      <div class="field"><label for="nc-name">Business name</label><input class="input" id="nc-name" name="name" required autocomplete="off" /></div>
+      <div class="field"><label for="nc-kind">Type of business</label><input class="input" id="nc-kind" name="kind" placeholder="For example, restaurant" autocomplete="off" /></div>
+      <div class="field"><label for="nc-fee">Monthly retainer, in dollars</label><input class="input" id="nc-fee" name="fee" type="number" min="0" step="100" inputmode="numeric" /></div>
+      <p class="hint">In this preview the new client appears in the list until you reload. Nothing is saved.</p>
+      <div class="actions"><button class="btn primary" type="submit">Add client</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+</App>
+
+<script>
+  const form = document.getElementById('add-form') as HTMLFormElement | null;
+  form?.addEventListener('submit', () => {
+    const d = new FormData(form);
+    const name = String(d.get('name') ?? '').trim(); if (!name) return;
+    const fee = Number(d.get('fee') || 0);
+    const tr = document.createElement('tr'); tr.dataset.item = ''; tr.dataset.status = 'onboarding'; tr.dataset.text = `${name} ${d.get('kind') ?? ''}`;
+    const cell = (t: string, c = '') => { const td = document.createElement('td'); td.textContent = t; if (c) td.className = c; return td; };
+    tr.append(cell(name), cell('Onboarding'), cell('Not rated'), cell('To be agreed'), cell(fee ? `$${fee.toLocaleString('en-US')}` : 'None', 'r num'), cell('Unassigned'), cell('Not signed'));
+    document.querySelector('.tbl tbody')?.prepend(tr);
+    dispatchEvent(new CustomEvent('app:toast', { detail: `${name} added to this preview` })); form.reset();
+  });
+</script>
+
+<style>
+  .bar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; padding: 1.1rem 1.3rem; border-bottom: 1px solid var(--line); }
+  .bar-tools .search { flex: 1 1 14rem; max-width: 22rem; } .bar-tools .hint { margin-left: auto; }
+  .pad { padding: 1.5rem 1.3rem; }
+  .block { display: grid; gap: 0.5rem; } .block h3 { font-size: var(--t-m); }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.2rem; } .facts dt { font-size: var(--t-xs); color: var(--ink3); font-weight: 650; } .facts dd { font-weight: 600; }
+  .form { display: grid; gap: 1rem; }
+</style>

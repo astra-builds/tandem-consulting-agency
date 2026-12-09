@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { composeNote, deliveryMode, emptyBrief, load, mailtoHref, save } from '../src/lib/brief.ts';
+import { composeNote, deliveryMode, emptyBrief, load, mailtoHref, save, whatsappLink } from '../src/lib/brief.ts';
 
 const notes = { cash: 'we are busy but the bank account does not show it' };
 const memory = () => {
@@ -38,4 +38,8 @@ test('storage round-trips and survives bad or refused data', () => {
   assert.deepEqual(load({ getItem: () => '{not json', setItem: () => {} }), emptyBrief());
   assert.deepEqual(load({ getItem: () => '{"symptoms":5,"name":7}', setItem: () => {} }), emptyBrief());
   assert.doesNotThrow(() => save(emptyBrief(), { getItem: () => null, setItem: () => { throw new Error('full'); } }));
+});
+
+test('whatsappLink targets the number and encodes the note', () => {
+  assert.equal(whatsappLink('8801830466360', 'hi & bye'), 'https://wa.me/8801830466360?text=hi%20%26%20bye');
 });

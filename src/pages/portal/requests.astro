@@ -1,0 +1,79 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { person, seedRequests } from '../../content/demo';
+import { fmtShort, iso } from '../../lib/app/format';
+
+const kinds = ['Change to the website', 'Social media post', 'Question about money', 'Something else'];
+const lead = person('daniel');
+const seed = seedRequests.map((r) => ({ ...r, filed: iso(r.filed) }));
+const tone = { 'In progress': 'warn', Scheduled: 'warn', Answered: 'good', Received: 'quiet' } as Record<string, string>;
+---
+<App space="portal" title="Requests">
+  <PageHead title="Requests" lead="Ask Tandem for something and follow it through." />
+  <div class="grid">
+    <section class="panel s5" aria-labelledby="nh">
+      <div class="panel-head"><h2 id="nh">New request</h2></div>
+      <form class="form" id="req" novalidate>
+        <div class="field"><label for="kind">What is it about?</label><select class="select" id="kind" name="kind">{kinds.map((k) => (<option>{k}</option>))}</select></div>
+        <div class="field"><label for="title">In a few words</label><input class="input" id="title" name="title" required maxlength="90" autocomplete="off" aria-describedby="title-err" /><p class="hint err" id="title-err" hidden>Add a few words so we know what this is.</p></div>
+        <div class="field"><label for="body">The details</label><textarea class="textarea" id="body" name="body" placeholder="What should change, and by when?"></textarea></div>
+        <fieldset class="field" style="border:0;padding:0;margin:0;min-width:0"><legend>How soon?</legend>
+          <div class="seg" role="radiogroup" aria-label="How soon"><label><input type="radio" name="soon" value="Whenever" checked /><span>Whenever</span></label><label><input type="radio" name="soon" value="This week" /><span>This week</span></label><label><input type="radio" name="soon" value="Urgent" /><span>Urgent</span></label></div></fieldset>
+        <button class="btn primary" type="submit"><Icon name="send" class="sm" />Send request</button>
+        <p class="hint">{lead.name.split(' ')[0]} replies within one working day. In this preview, requests stay in your browser.</p>
+      </form>
+    </section>
+    <section class="panel s7" aria-labelledby="yh">
+      <div class="panel-head"><h2 id="yh">Your requests</h2><p id="count">{seed.length} in total</p></div>
+      <ul class="rows" id="list">
+        {seed.map((r) => (
+          <li class="row req"><span class="glyph"><Icon name="send" class="sm" /></span><span><span class="row-title">{r.title}</span><br /><span class="row-sub">{r.kind}, sent {fmtShort(new Date(r.filed))}</span><br /><span class="row-sub">{r.body}</span></span><span class={`chip`} data-tone={tone[r.status]}>{r.status}</span></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+  <script type="application/json" id="seed" set:html={JSON.stringify(seed)} />
+</App>
+
+<script>
+  type R = { id: string; kind: string; title: string; body: string; status: string; filed: string };
+  const seed = JSON.parse(document.getElementById('seed')!.textContent!) as R[];
+  const KEY = 'tc-requests';
+  const load = (): R[] => { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : seed; } catch { return seed; } };
+  const save = (r: R[]) => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* private mode */ } };
+  const list = document.getElementById('list')!, count = document.getElementById('count')!;
+  const tone: Record<string, string> = { 'In progress': 'warn', Scheduled: 'warn', Answered: 'good', Received: 'quiet' };
+  const short = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const li = (r: R) => {
+    const el = document.createElement('li'); el.className = 'row req';
+    const g = document.createElement('span'); g.className = 'glyph'; g.innerHTML = '<svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-6.5 18-4-7.5L3 9.5z"/></svg>';
+    const m = document.createElement('span');
+    const t = document.createElement('span'); t.className = 'row-title'; t.textContent = r.title;
+    const s = document.createElement('span'); s.className = 'row-sub'; s.textContent = `${r.kind}, sent ${short(r.filed)}`;
+    const d = document.createElement('span'); d.className = 'row-sub'; d.textContent = r.body;
+    m.append(t, document.createElement('br'), s, ...(r.body ? [document.createElement('br'), d] : []));
+    const c = document.createElement('span'); c.className = 'chip'; c.dataset.tone = tone[r.status] ?? 'quiet'; c.textContent = r.status;
+    el.append(g, m, c); return el;
+  };
+  const render = (rs: R[]) => { list.replaceChildren(...rs.map(li)); count.textContent = `${rs.length} in total`; };
+  render(load());
+
+  const form = document.getElementById('req') as HTMLFormElement, title = document.getElementById('title') as HTMLInputElement, err = document.getElementById('title-err')!;
+  const about = new URLSearchParams(location.search).get('about'); if (about) { title.value = `Changes to: ${about}`; (document.getElementById('body') as HTMLTextAreaElement).focus(); }
+  title.addEventListener('input', () => { err.hidden = true; title.removeAttribute('aria-invalid'); });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!title.value.trim()) { err.hidden = false; title.setAttribute('aria-invalid', 'true'); title.focus(); return; }
+    const d = new FormData(form); const soon = String(d.get('soon'));
+    const r: R = { id: `r${Date.now()}`, kind: String(d.get('kind')), title: title.value.trim(), body: `${String(d.get('body') ?? '').trim()}${soon !== 'Whenever' ? ` (${soon})` : ''}`.trim(), status: 'Received', filed: new Date().toISOString() };
+    const all = [r, ...load()]; save(all); render(all); form.reset();
+    dispatchEvent(new CustomEvent('app:toast', { detail: 'Request sent' }));
+  });
+</script>
+
+<style>
+  .form { display: grid; gap: 1rem; } .err { color: var(--bad); } .req { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
+  .input[aria-invalid='true'] { border-color: var(--bad); }
+</style>

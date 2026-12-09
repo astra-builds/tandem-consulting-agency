@@ -1,0 +1,113 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { client, expenseCategories, invoices, invoiceStatus } from '../../content/demo';
+import { barChart } from '../../lib/app/charts';
+import { monthlyCash, openInvoices, outstanding, overdueInvoices, overdueTotal, profitability, receivedThisMonth, sum } from '../../lib/app/derive';
+import { diffDays, fmtDate, fmtShort, iso, money, moneyShort, monthDay, monthName, rel, today } from '../../lib/app/format';
+
+const months = monthlyCash();
+const cur = months[months.length - 1];
+const spend = cur.out; const profit = receivedThisMonth - spend;
+const chart = barChart(months.map((m) => ({ label: monthName(m.back, 'short'), a: m.in, b: m.out })), { fmt: moneyShort, label: 'Money in and money out for the last six months.', a: 'Received', b: 'Spent' });
+const margins = profitability().sort((a, b) => b.margin - a.margin);
+
+// a simple ledger: payments in, plus each expense dated within its month
+const day = { Payroll: 1, Contractors: 5, Software: 3, 'Ad spend (passed through)': 7, 'Office and travel': 10 } as Record<string, number>;
+const ledger = [
+  ...invoices.filter((i) => i.paidOn).map((i) => ({ date: i.paidOn!, label: `${client(i.clientId).name}`, memo: `${i.id}, ${i.memo}`, amount: i.amount })),
+  ...months.slice(-2).flatMap((m) => m.items.map((e) => ({ date: monthDay(day[e.cat] ?? 1, m.back), label: e.cat, memo: 'Monthly spend', amount: -e.amount }))),
+].filter((t) => t.date <= today).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 24);
+const csv = JSON.stringify([['Invoice', 'Client', 'Issued', 'Due', 'Amount', 'Status', 'Paid on'], ...invoices.map((i) => [i.id, client(i.clientId).name, iso(i.issued), iso(i.due), String(i.amount), invoiceStatus(i), i.paidOn ? iso(i.paidOn) : ''])]);
+const tone = { paid: 'good', overdue: 'bad', open: 'warn' } as const;
+const label = { paid: 'Paid', overdue: 'Overdue', open: 'Open' } as const;
+---
+<App space="os" title="Finance">
+  <PageHead title="Finance" lead="Transactions, invoices, expenses and profitability.">
+    <button class="btn" type="button" data-download="tandem-invoices-sample.csv" data-csv={csv}><Icon name="download" class="sm" />Export invoices</button>
+  </PageHead>
+
+  <section class="panel" aria-label="Finance summary">
+    <dl class="stats">
+      <div class="stat"><dt>Received this month</dt><dd>{money(receivedThisMonth)}</dd></div>
+      <div class="stat"><dt>Outstanding</dt><dd>{money(outstanding)}<small>{openInvoices.length + overdueInvoices.length} unpaid invoices</small></dd></div>
+      <div class="stat"><dt>Overdue</dt><dd class={overdueTotal ? 'bad' : ''}>{money(overdueTotal)}<small data-tone={overdueTotal ? 'bad' : 'good'}>{overdueInvoices.length} invoices</small></dd></div>
+      <div class="stat"><dt>Spent this month</dt><dd>{money(spend)}</dd></div>
+      <div class="stat"><dt>Left after spending</dt><dd>{money(profit)}<small data-tone={profit >= 0 ? 'good' : 'bad'}>{profit >= 0 ? 'Ahead' : 'Behind'} for the month so far</small></dd></div>
+    </dl>
+  </section>
+
+  <div class="grid">
+    <section class="panel s7" aria-labelledby="mc-h">
+      <div class="panel-head"><h2 id="mc-h">Money in and out</h2><p>Last six months</p></div>
+      <div set:html={chart} />
+      <p class="legend"><span style="--c:var(--ink)"><i></i>Received</span><span style="--c:var(--brass)"><i></i>Spent</span></p>
+    </section>
+    <section class="panel s5" aria-labelledby="ex-h">
+      <div class="panel-head"><h2 id="ex-h">Where it went this month</h2><p class="num">{money(spend)}</p></div>
+      <ul class="rows">
+        {cur.items.map((e) => (<li class="row spend"><span class="row-title">{e.cat}</span><span class="bar" style={`--v:${(e.amount / Math.max(...cur.items.map((x) => x.amount))) * 100}`} role="img" aria-label={`${Math.round((e.amount / spend) * 100)}% of spending`}><i></i></span><span class="row-end num">{money(e.amount)}</span></li>))}
+      </ul>
+    </section>
+  </div>
+
+  <div data-tabs>
+    <div class="tabs" role="tablist" aria-label="Ledgers">
+      <button role="tab" id="t-inv" aria-controls="v-inv" aria-selected="true" data-hash="invoices">Invoices</button>
+      <button role="tab" id="t-tx" aria-controls="v-tx" aria-selected="false" data-hash="transactions">Transactions</button>
+      <button role="tab" id="t-pro" aria-controls="v-pro" aria-selected="false" data-hash="profitability">Profitability</button>
+    </div>
+  </div>
+
+  <section id="v-inv" role="tabpanel" aria-labelledby="t-inv" class="panel tight" data-filterable>
+    <div class="bar-tools">
+      <div class="search"><Icon name="search" class="sm" /><input class="input" type="search" placeholder="Search invoices or clients" aria-label="Search invoices" data-filter-text /></div>
+      <div class="seg" role="radiogroup" aria-label="Filter by status">
+        {[['all', 'All'], ['overdue', 'Overdue'], ['open', 'Open'], ['paid', 'Paid']].map(([v, l], i) => (<label><input type="radio" name="inv" value={v} checked={i === 0} data-filter-status /><span>{l}</span></label>))}
+      </div>
+      <p class="hint"><span data-visible>{invoices.length}</span> of {invoices.length}</p>
+    </div>
+    <div class="tbl-wrap scroll" tabindex="0" role="region" aria-label="Table, scrolls">
+      <table class="tbl">
+        <thead><tr><th scope="col">Invoice</th><th scope="col">Client</th><th scope="col">Issued</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col" class="r">Amount</th></tr></thead>
+        <tbody>
+          {invoices.map((i) => { const s = invoiceStatus(i); return (
+            <tr data-item data-status={s} data-text={`${i.id} ${client(i.clientId).name} ${i.memo}`}>
+              <td><b>{i.id}</b><br /><span class="row-sub">{i.memo}</span></td><td>{client(i.clientId).name}</td><td class="num">{fmtShort(i.issued)}</td>
+              <td class="num">{fmtShort(i.due)}{s === 'overdue' && <><br /><span class="row-sub bad">{-diffDays(i.due)} days late</span></>}</td>
+              <td><span class="chip" data-tone={tone[s]}>{label[s]}</span></td><td class="r num"><b>{money(i.amount)}</b></td>
+            </tr>); })}
+        </tbody>
+      </table>
+      <div class="empty pad" data-empty hidden><strong>No invoice matches.</strong><span>Clear the search or pick another status.</span></div>
+    </div>
+  </section>
+
+  <section id="v-tx" role="tabpanel" aria-labelledby="t-tx" hidden class="panel tight">
+    <div class="tbl-wrap scroll" tabindex="0" role="region" aria-label="Table, scrolls">
+      <table class="tbl">
+        <thead><tr><th scope="col">Date</th><th scope="col">From or to</th><th scope="col">Note</th><th scope="col" class="r">Amount</th></tr></thead>
+        <tbody>{ledger.map((t) => (<tr><td class="num">{fmtDate(t.date)}</td><td><b>{t.label}</b></td><td class="muted">{t.memo}</td><td class="r num"><b class={t.amount < 0 ? '' : 'good'}>{t.amount < 0 ? '−' : '+'}{money(Math.abs(t.amount))}</b></td></tr>))}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="v-pro" role="tabpanel" aria-labelledby="t-pro" hidden class="panel">
+    <div class="panel-head"><h2>Profit by client</h2><p>Monthly retainer against team time at a blended sample cost of $38 an hour</p></div>
+    <ul class="rows">
+      {margins.map((m) => (<li class="row prof"><span><span class="row-title">{m.client.name}</span><br /><span class="row-sub">{money(m.revenue)} in, about {money(m.cost)} of time</span></span>
+        <span class="bar tall" style={`--v:${Math.max(m.margin, 2)}`} data-tone={m.margin < 35 ? 'warn' : 'good'} role="img" aria-label={`${m.margin}% margin`}><i></i></span><span class="row-end"><strong>{m.margin}%</strong>{m.margin < 35 ? <span class="chip" data-tone="warn">Thin</span> : <span class="chip" data-tone="good">Healthy</span>}</span></li>))}
+    </ul>
+  </section>
+</App>
+
+<style>
+  .bad { color: var(--bad); } .good { color: var(--good); }
+  .bar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; padding: 1.1rem 1.3rem; border-bottom: 1px solid var(--line); }
+  .bar-tools .search { flex: 1 1 14rem; max-width: 22rem; } .bar-tools .hint { margin-left: auto; }
+  .scroll { max-height: 34rem; overflow: auto; } .scroll thead th { position: sticky; top: 0; background: var(--s1); z-index: 1; }
+  .pad { padding: 1.5rem 1.3rem; }
+  .spend { grid-template-columns: 9.5rem minmax(0, 1fr) 5rem; }
+  .prof { grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr) 7rem; }
+</style>

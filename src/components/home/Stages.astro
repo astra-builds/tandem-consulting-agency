@@ -5,8 +5,8 @@ import { phases } from '../../content/method';
 <section class="section stages" data-tone="ivory" data-stages>
   <Edge />
   <div class="head split">
-    <h2 class="title" data-lines>How the work goes.</h2>
-    <p class="lead">From a clear view of where you stand to gains that keep building.</p>
+    <h2 class="title" data-lines>A clear route from finding to fixing.</h2>
+    <p class="lead">We establish what’s happening, agree what matters, make the changes and check the result.</p>
   </div>
   <ol>
     {phases.map((p, i) => (
@@ -18,7 +18,7 @@ import { phases } from '../../content/method';
           </div>
           <dl>
             <dt>What we do</dt><dd>{p.we}</dd>
-            <dt>What you get</dt><dd>{p.leave}</dd>
+            <dt>What you take away</dt><dd>{p.leave}</dd>
           </dl>
           <svg class="climb" viewBox="0 0 160 40" aria-hidden="true">
             {[0, 1, 2, 3].map((n) => <path class={n <= i ? 'full' : ''} d={`M${n * 40 + 2} 38V${30 - n * 9}L${n * 40 + 14} ${18 - n * 6}H${n * 40 + 34}V38Z`} />)}

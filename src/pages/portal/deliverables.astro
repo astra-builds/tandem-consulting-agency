@@ -1,0 +1,53 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { deliverables, portalClient as me, project } from '../../content/demo';
+import { diffDays, fmtDay, rel } from '../../lib/app/format';
+
+const mine = deliverables.filter((d) => d.clientId === me.id).sort((a, b) => a.due.getTime() - b.due.getTime());
+const waiting = mine.filter((d) => d.status === 'awaiting-client' || d.status === 'in-review');
+const upcoming = mine.filter((d) => d.status !== 'delivered' && !waiting.includes(d));
+const delivered = mine.filter((d) => d.status === 'delivered');
+const label = { 'awaiting-client': 'Needs your approval', 'in-review': 'Ready for your review', draft: 'We are drafting', planned: 'Planned', delivered: 'Delivered' } as const;
+const tabs = [['wait', 'Waiting on you', waiting], ['next', 'Coming up', upcoming], ['done', 'Delivered', delivered]] as const;
+---
+<App space="portal" title="Deliverables">
+  <PageHead title="Deliverables" lead="What is coming up, and what needs your review." />
+  <div data-tabs>
+    <div class="tabs" role="tablist" aria-label="Deliverables">
+      {tabs.map(([k, l, items], i) => (<button role="tab" id={`t-${k}`} aria-controls={`p-${k}`} aria-selected={i === 0} data-hash={k}>{l} <span class="muted">{items.length}</span></button>))}
+    </div>
+  </div>
+  {tabs.map(([k, l, items], i) => (
+    <section class="panel" id={`p-${k}`} role="tabpanel" aria-labelledby={`t-${k}`} hidden={i > 0}>
+      {items.length === 0 ? <div class="empty"><strong>Nothing here.</strong><span>{k === 'wait' ? 'You are all caught up.' : 'New items will appear as work moves along.'}</span></div> : (
+        <ul class="rows">{items.map((d) => (
+          <li class="row del" data-id={d.id}>
+            <span class="glyph" data-tone={d.status === 'awaiting-client' || d.status === 'in-review' ? 'warn' : d.status === 'delivered' ? 'good' : undefined}><Icon name={d.status === 'delivered' ? 'check' : 'flag'} class="sm" /></span>
+            <span><span class="row-title">{d.title}</span><br /><span class="row-sub">{project(d.projectId).name}. {d.status === 'delivered' ? `Delivered ${fmtDay(d.due)}` : `Due ${fmtDay(d.due)}, ${rel(d.due)}`}.</span>{d.note && <><br /><span class="row-sub">{d.note}</span></>}</span>
+            <span class="row-end act">
+              {k === 'wait' ? (<>
+                <a class="btn sm" href={`/portal/requests?about=${encodeURIComponent(d.title)}`}>Ask for changes</a>
+                <button class="btn sm primary" type="button" data-approve={d.title}>Approve</button></>) : <span class="chip" data-tone={d.status === 'delivered' ? 'good' : 'quiet'}>{label[d.status]}</span>}
+            </span>
+          </li>))}
+        </ul>)}
+    </section>
+  ))}
+</App>
+
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-approve]')) b.addEventListener('click', () => {
+    const row = b.closest('.row')!; const act = row.querySelector('.act')!;
+    act.replaceChildren(Object.assign(document.createElement('span'), { className: 'chip', textContent: 'Approved' }));
+    (act.firstElementChild as HTMLElement).dataset.tone = 'good';
+    dispatchEvent(new CustomEvent('app:toast', { detail: `Approved: ${b.dataset.approve}. In this preview nobody is notified.` }));
+  });
+</script>
+
+<style>
+  .del { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
+  .act { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  @media (max-width: 44rem) { .del { grid-template-columns: auto 1fr; } .act { grid-column: 2; justify-content: flex-start; } }
+</style>

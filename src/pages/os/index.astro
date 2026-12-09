@@ -1,0 +1,199 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import Avatar from '../../components/app/Avatar.astro';
+import { activeClients, client, person, project } from '../../content/demo';
+import { areaChart } from '../../lib/app/charts';
+import { attention, cashByDay, deadlines, feed, overdueInvoices, overdueTotal, priorities, receivedLastMonth, receivedThisMonth, taskReason, underway } from '../../lib/app/derive';
+import { diffDays, fmtDay, fmtLong, fmtShort, money, moneyShort, today } from '../../lib/app/format';
+
+const week = deadlines(7).filter((d) => diffDays(d.due) >= 0);
+const late = deadlines(30).filter((d) => diffDays(d.due) < 0);
+const ahead = deadlines(13).filter((d) => diffDays(d.due) >= 0);
+const cash = cashByDay();
+const sameDayLast = cash.previous[cash.days - 1] || 1;
+const delta = Math.round(((receivedThisMonth - sameDayLast) / sameDayLast) * 100);
+const labels = Array.from({ length: cash.days }, (_, i) => fmtShort(new Date(today.getFullYear(), today.getMonth(), i + 1)));
+const chart = areaChart(
+  [{ label: 'This month', values: cash.current, tone: 'brass' }, { label: 'Last month', values: cash.previous, tone: 'faint' }],
+  { labels, fmt: moneyShort, label: `Money received, cumulative by day. This month ${money(receivedThisMonth)}, last month to the same day ${money(sameDayLast)}.`, id: 'cash' },
+);
+const picks = priorities(3);
+
+// days ahead as columns; chips are placed in the first free lane so they never overlap
+const days = Array.from({ length: 14 }, (_, k) => new Date(today.getTime() + k * 86_400_000));
+const lanes: number[] = [];
+const placed = ahead.map((d) => {
+  const col = diffDays(d.due); const span = Math.min(3, 14 - col);
+  let lane = lanes.findIndex((end) => end <= col); if (lane < 0) lane = lanes.length;
+  lanes[lane] = col + span; return { d, col, span, lane };
+});
+const tone = (s: string) => (s === 'awaiting-client' || s === 'in-review' ? 'warn' : s === 'delivered' ? 'good' : 'quiet');
+---
+<App space="os" title="Overview">
+  <section class="brief panel" aria-labelledby="story">
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 600 340" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <linearGradient id="pa" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ink)" stop-opacity=".2" /><stop offset="1" stop-color="var(--ink)" stop-opacity="0" /></linearGradient>
+          <linearGradient id="pb" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--ink)" stop-opacity="0" /><stop offset="1" stop-color="var(--ink)" stop-opacity=".22" /></linearGradient>
+        </defs>
+        <path d="M250 0H600V70H480Q452 70 432 90L390 132Q372 150 340 152L250 156Z" fill="url(#pa)" />
+        <path d="M340 340V220Q340 196 358 180L420 120Q440 102 468 102H600L492 206Q474 224 448 224H430Q404 224 388 242L350 340Z" fill="url(#pb)" />
+        <path d="M410 340 500 250Q520 230 548 230H600V340Z" fill="url(#pa)" opacity=".8" />
+      </svg>
+      <i class="sweep"></i>
+    </div>
+    <div class="story-wrap">
+      <p class="when"><span data-greeting>Good morning.</span> It is {fmtLong(today)}.</p>
+      <h1 class="story" id="story">
+        <a href="/os/clients"><b data-count={activeClients.length}>{activeClients.length}</b> {activeClients.length === 1 ? 'client' : 'clients'}</a>{' '}{activeClients.length === 1 ? 'is' : 'are'} active and{' '}
+        <a href="/os/projects"><b data-count={underway.length}>{underway.length}</b> {underway.length === 1 ? 'project' : 'projects'}</a>{' '}{underway.length === 1 ? 'is' : 'are'} underway.{' '}
+        <a href="#deadlines"><b data-count={week.length}>{week.length}</b> {week.length === 1 ? 'deadline lands' : 'deadlines land'}</a>{' '}this week,{' '}
+        <a href="#overdue"><b data-count={overdueInvoices.length}>{overdueInvoices.length}</b> {overdueInvoices.length === 1 ? 'invoice is' : 'invoices are'} overdue</a>, and{' '}
+        <a href="#cash"><b data-count={receivedThisMonth} data-format="money">{money(receivedThisMonth)}</b></a>{' '}has come in this month.
+      </h1>
+    </div>
+    <aside class="prio" aria-labelledby="prio-h">
+      <h2 id="prio-h">Priorities today</h2>
+      <ol>
+        {picks.map((p, i) => (
+          <li><a href={p.href} data-tone={p.tone}><span class="rank">{i + 1}</span><span><b>{p.title}</b><small>{p.sub}</small></span><Icon name="chevron" class="sm" /></a></li>
+        ))}
+      </ol>
+    </aside>
+  </section>
+
+  <div class="grid">
+    <section class="panel s7" id="cash" aria-labelledby="cash-h">
+      <div class="panel-head"><h2 id="cash-h">Money received</h2><a href="/os/finance">Open Finance</a></div>
+      <dl class="stats">
+        <div class="stat"><dt>This month</dt><dd>{money(receivedThisMonth)}<small data-tone={delta >= 0 ? 'good' : 'bad'}>{delta >= 0 ? 'Up' : 'Down'} {Math.abs(delta)}% on last month so far</small></dd></div>
+        <div class="stat"><dt>All of last month</dt><dd>{money(receivedLastMonth)}</dd></div>
+      </dl>
+      <div set:html={chart} />
+      <p class="legend"><span style="--c:var(--brass)"><i></i>This month</span><span style="--c:var(--ink3)"><i></i>Last month</span></p>
+    </section>
+
+    <section class="panel s5" id="overdue" aria-labelledby="od-h">
+      <div class="panel-head"><h2 id="od-h">Overdue invoices</h2><p class="num">{money(overdueTotal)} in total</p></div>
+      {overdueInvoices.length === 0 ? (
+        <div class="empty"><strong>Nothing overdue.</strong><span>Every sent invoice is inside its terms.</span></div>
+      ) : (
+        <ul class="rows">
+          {overdueInvoices.map((i) => (
+            <li><a class="row" href="/os/finance"><span class="glyph" data-tone="bad"><Icon name="file" class="sm" /></span>
+              <span><span class="row-title">{client(i.clientId).name}</span><br /><span class="row-sub">{i.id}, due {fmtShort(i.due)}</span></span>
+              <span class="row-end"><strong>{money(i.amount)}</strong><span class="chip" data-tone="bad">{-diffDays(i.due)} days late</span></span></a></li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section class="panel s12" id="deadlines" aria-labelledby="dl-h">
+      <div class="panel-head"><h2 id="dl-h">Deadlines, next two weeks</h2><a href="/os/projects#deliverables">All deliverables</a></div>
+      {late.length > 0 && (
+        <ul class="late" aria-label="Late deliverables">
+          {late.map((d) => (<li><span class="chip" data-tone="bad">{-diffDays(d.due)} days late</span> <b>{d.title}</b> <span class="muted">for {client(d.clientId).name}</span></li>))}
+        </ul>
+      )}
+      <div class="ruler-scroll" tabindex="0" role="region" aria-label="Deliverables by day">
+        <div class="ruler" style={`--lanes:${Math.max(lanes.length, 1)}`}>
+          {days.map((d, k) => (<div class:list={['day', { now: k === 0, off: d.getDay() === 0 || d.getDay() === 6 }]} style={`grid-column:${k + 1}`}><small>{d.toLocaleDateString('en-GB', { weekday: 'short' })}</small><b>{d.getDate()}</b></div>))}
+          {placed.map(({ d, col, span, lane }) => (
+            <a class="mark" href="/os/projects#deliverables" data-tone={tone(d.status)} style={`grid-column:${col + 1} / span ${span};grid-row:${lane + 2}`} title={`${d.title}, ${client(d.clientId).name}, due ${fmtDay(d.due)}`}>
+              <span>{d.title}</span><small>{client(d.clientId).name}</small>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel s7" aria-labelledby="pr-h">
+      <div class="panel-head"><h2 id="pr-h">Projects underway</h2><a href="/os/projects">All projects</a></div>
+      <ul class="rows">
+        {underway.map((p, k) => (
+          <li class="row proj"><Avatar name={person(p.owner).name} />
+            <span class="proj-main"><span class="row-title">{p.name}</span><span class="row-sub">{client(p.clientId).name}, due {fmtShort(new Date(today.getTime() + p.due * 86_400_000))}</span>
+              <span class="bar" style={`--v:${p.progress};--d:${0.15 + k * 0.05}s`} data-tone={p.due < 0 ? 'bad' : p.status === 'review' ? 'warn' : undefined} role="img" aria-label={`${p.progress}% complete`}><i></i></span></span>
+            <span class="row-end"><strong>{p.progress}%</strong>{p.due < 0 ? <span class="chip" data-tone="bad">Late</span> : p.status === 'review' ? <span class="chip" data-tone="warn">In review</span> : <span class="muted">Underway</span>}</span></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="panel s5" aria-labelledby="at-h">
+      <div class="panel-head"><h2 id="at-h">Tasks that need attention</h2><a href="/os/projects">Open board</a></div>
+      {attention.length === 0 ? (
+        <div class="empty"><strong>All clear.</strong><span>No task is late, blocked or due today.</span></div>
+      ) : (
+        <ul class="rows">
+          {attention.map((t) => (
+            <li><a class="row" href="/os/projects"><span class="glyph" data-tone={t.status === 'blocked' || t.due < 0 ? 'bad' : 'warn'}><Icon name={t.status === 'blocked' ? 'alert' : 'clock'} class="sm" /></span>
+              <span><span class="row-title">{t.title}</span><br /><span class="row-sub">{client(project(t.projectId).clientId).name}, {person(t.owner).name}</span></span>
+              <span class="chip" data-tone={t.status === 'blocked' || t.due < 0 ? 'bad' : 'warn'}>{taskReason(t)}</span></a></li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section class="panel s7" aria-labelledby="ac-h">
+      <div class="panel-head"><h2 id="ac-h">What happened recently</h2><p>Last three days</p></div>
+      <ul class="rows">
+        {feed.map((a) => (
+          <li class="row"><span class="glyph"><Icon name={({ file: 'file', invoice: 'coins', task: 'check', note: 'note', request: 'send' } as Record<string, string>)[a.kind]} class="sm" /></span>
+            <span><span class="row-title">{a.name} {a.text}</span><br /><span class="row-sub">{client(a.clientId).name}</span></span><span class="row-end">{a.when}</span></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="panel s5" aria-labelledby="cl-h">
+      <div class="panel-head"><h2 id="cl-h">Active clients</h2><a href="/os/clients">All clients</a></div>
+      <ul class="rows">
+        {activeClients.map((c) => (
+          <li><a class="row" href="/os/clients"><Avatar name={c.name} /><span><span class="row-title">{c.name}</span><br /><span class="row-sub">{c.kind}, {(c.services as readonly string[]).length} services</span></span>
+            <span class="chip" data-tone={c.health === 'good' ? 'good' : c.health === 'watch' ? 'warn' : 'bad'}>{c.health === 'good' ? 'Healthy' : c.health === 'watch' ? 'Watch' : 'At risk'}</span></a></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</App>
+
+<style>
+  .brief { display: grid; gap: 2rem 3rem; padding: clamp(1.4rem, 3vw, 2.6rem); overflow: hidden; isolation: isolate; border-radius: 0 var(--bend-lg) 0 var(--bend-lg); }
+  @media (min-width: 70rem) { .brief { grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 1fr); align-items: end; } }
+  .art { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .art svg { position: absolute; right: 0; top: 0; width: min(62%, 54rem); height: 100%; opacity: 0.5; }
+  @media (min-width: 70rem) { .art svg { opacity: 1; } }
+  .sweep { position: absolute; top: -20%; bottom: -20%; width: 14rem; left: -20rem; rotate: 28deg; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 11%, transparent), transparent); }
+  :global(html.anim) .sweep { animation: sweep 2.8s var(--swing) 0.5s 1 both; }
+  @keyframes sweep { to { left: 110%; } }
+  .when { color: var(--ink3); font-weight: 600; margin-bottom: 1.1rem; }
+  .story { font-size: clamp(1.7rem, 1rem + 2vw, 2.7rem); font-weight: 360; letter-spacing: -0.026em; line-height: 1.2; color: var(--ink2); max-width: 26em; }
+  .story a { color: var(--ink); text-decoration: none; background: linear-gradient(var(--brass), var(--brass)) 0 100% / 100% 2px no-repeat; background-size: 0 2px; transition: background-size 0.5s var(--out); padding-bottom: 0.04em; }
+  .story a:hover, .story a:focus-visible { background-size: 100% 2px; }
+  .story b { font-weight: 620; }
+  .prio h2 { font-size: var(--t-l); margin-bottom: 0.7rem; }
+  .prio ol { display: grid; gap: 0.5rem; }
+  .prio a { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; padding: 0.8rem 0.9rem; text-decoration: none; background: color-mix(in srgb, var(--s2) 82%, transparent); border: 1px solid var(--line); border-radius: 0 var(--bend) 0 var(--bend); transition: border-color 0.25s, translate 0.35s var(--out); }
+  .prio a:hover { border-color: var(--line2); translate: 3px 0; }
+  .prio b { display: block; font-weight: 620; line-height: 1.3; }
+  .prio small { color: var(--ink3); font-size: var(--t-s); font-weight: 560; }
+  .rank { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; font-weight: 700; font-size: var(--t-s); border-radius: 0 8px 0 8px; background: var(--ink); color: var(--on-ink); }
+  .prio a[data-tone='bad'] .rank { background: var(--bad); color: var(--bg); }
+
+  .proj { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .proj-main { display: grid; gap: 0.2rem; min-width: 0; } .proj-main .bar { margin-top: 0.35rem; }
+
+  .late { display: grid; gap: 0.5rem; } .late li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; align-items: center; font-size: var(--t-s); }
+  .ruler-scroll { overflow-x: auto; margin-inline: -0.3rem; padding: 0.3rem; }
+  .ruler { display: grid; grid-template-columns: repeat(14, minmax(4.4rem, 1fr)); grid-template-rows: auto repeat(var(--lanes), 3.4rem); gap: 0.4rem 0.3rem; min-width: 64rem; }
+  .day { display: grid; justify-items: start; padding: 0.35rem 0.6rem; border-left: 1px solid var(--line); line-height: 1.2; grid-row: 1; }
+  .day small { color: var(--ink3); font-weight: 600; font-size: var(--t-xs); } .day b { font-weight: 640; }
+  .day.off small, .day.off b { color: var(--ink3); }
+  .day.now { background: color-mix(in srgb, var(--brass) 15%, transparent); border-radius: 0 var(--bend-sm) 0 var(--bend-sm); border-left-color: var(--brass); }
+  .mark { --t: var(--ink3); display: grid; align-content: center; min-width: 0; padding: 0 0.7rem 0 0.8rem; text-decoration: none; background: var(--s2); border: 1px solid var(--line); border-left: 3px solid var(--t); border-radius: 0 var(--bend-sm) 0 var(--bend-sm); line-height: 1.25; overflow: hidden; transition: background-color 0.2s; }
+  .mark:hover { background: var(--s3); }
+  .mark[data-tone='warn'] { --t: var(--brass); } .mark[data-tone='good'] { --t: var(--good); }
+  .mark span, .mark small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mark span { font-weight: 620; font-size: var(--t-s); } .mark small { color: var(--ink3); font-size: var(--t-xs); font-weight: 560; }
+</style>

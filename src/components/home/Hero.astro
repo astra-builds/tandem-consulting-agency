@@ -9,17 +9,17 @@ import { primaryAction } from '../../config/site';
     <div class="veil" aria-hidden="true"></div>
     <div class="copy" data-copy>
       <h1>
-        <span class="line"><span>We make </span></span>
-        <span class="line"><span>businesses </span></span>
-        <span class="line"><span>more money.</span></span>
+        <span class="line"><span>Where does your </span></span>
+        <span class="line"><span>money go after </span></span>
+        <span class="line"><span>the sale?</span></span>
       </h1>
       <div class="act">
         <a class="btn" href={primaryAction.href} data-magnetic>{primaryAction.label}</a>
-        <p>We find where yours is slipping away, fix it, and then go after more.</p>
+        <p>We find where your business loses money between the first enquiry and the final payment, then fix it in order of what it is worth.</p>
       </div>
     </div>
     <div class="flood" data-flood>
-      <p class="bridge" data-bridge>First, we find out where your money goes.</p>
+      <p class="bridge" data-bridge>First, we follow one sale from enquiry to payment.</p>
     </div>
   </div>
   <div class="intro" data-intro aria-hidden="true">
@@ -40,7 +40,7 @@ import { primaryAction } from '../../config/site';
   .line { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
   .line > span { display: block; white-space: nowrap; transform-origin: 0 100%; }
   .act { position: absolute; left: var(--gutter); bottom: 8.5vh; display: flex; align-items: center; gap: clamp(1.75rem, 3.8vw, 3.5rem); pointer-events: auto; }
-  .act p { max-width: 21rem; font-size: clamp(1.05rem, 0.7rem + 0.65vw, 1.3rem); line-height: 1.5; color: #cbc2b6; }
+  .act p { max-width: 25rem; font-size: clamp(1.05rem, 0.7rem + 0.65vw, 1.3rem); line-height: 1.5; color: #cbc2b6; }
 
   .flood { position: absolute; inset: 0; background: var(--ivory); color: var(--night); opacity: 0; visibility: hidden; display: grid; place-content: center; padding: 0 var(--gutter); pointer-events: none; }
   .bridge { font-size: var(--step-4); line-height: 1.02; letter-spacing: -0.035em; font-weight: 500; max-width: 13ch; text-align: center; text-wrap: balance; }

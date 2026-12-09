@@ -1,0 +1,6 @@
+---
+import { hue, initials } from '../../lib/app/format';
+interface Props { name: string; size?: 'lg' }
+const { name, size } = Astro.props;
+---
+<span class:list={['avatar', size]} style={`--h:${hue(name)}`} title={name}><span aria-hidden="true">{initials(name)}</span><span class="sr-only">{name}</span></span>

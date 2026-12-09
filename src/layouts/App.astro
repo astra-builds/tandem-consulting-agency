@@ -1,0 +1,135 @@
+---
+// Shell shared by the Client Portal and Tandem OS: a rail, a top bar, two themes.
+import '@fontsource-variable/urbanist';
+import fontUrl from '@fontsource-variable/urbanist/files/urbanist-latin-wght-normal.woff2?url';
+import '../styles/tokens.css';
+import '../styles/app.css';
+import Logo from '../components/ui/Logo.astro';
+import Icon from '../components/app/Icon.astro';
+import Avatar from '../components/app/Avatar.astro';
+import { flat, osNav, portalNav } from '../config/app';
+import { attention, notifications, overdueInvoices } from '../lib/app/derive';
+import { portalClient, person } from '../content/demo';
+
+interface Props { space: 'os' | 'portal'; title: string }
+const { space, title } = Astro.props;
+const os = space === 'os';
+const groups = os ? osNav : portalNav;
+const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+const home = os ? '/os' : '/portal';
+const counts: Record<string, number> = os ? { '/os/finance': overdueInvoices.length, '/os/projects': attention.length } : {};
+const notes = os ? notifications() : [];
+const user = os ? person('amara').name : portalClient.contacts[0].name;
+const product = os ? 'Tandem OS' : 'Client portal';
+const here = flat(groups).find((i) => i.href === current);
+---
+<!doctype html>
+<html lang="en" data-space={space}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <script is:inline define:vars={{ os }}>
+      (function () {
+        var r = document.documentElement, t = null;
+        try { t = localStorage.getItem('tc-theme'); } catch (e) {}
+        r.dataset.theme = t === 'dark' || t === 'light' ? t : os ? 'dark' : 'light';
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('anim');
+      })();
+    </script>
+    <title>{title} | {product}</title>
+    <meta name="description" content="Sample interior for Tandem Consulting. All figures are illustrative." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="app">
+      <aside class="rail" id="rail" aria-label={`${product} navigation`}>
+        <a class="rail-brand" href={home} aria-label={`${product} home`}><Logo /><small>{product}</small></a>
+        <nav aria-label={product}>
+          {groups.map((g) => (
+            <div class="nav-group">
+              {g.title && <h2>{g.title}</h2>}
+              {g.items.map((item) => (
+                <a class="nav-link" href={item.href} aria-current={current === item.href ? 'page' : undefined}>
+                  <Icon name={item.icon} /><span>{item.label}</span>
+                  {counts[item.href] ? <span class="count" aria-label={`${counts[item.href]} need attention`}>{counts[item.href]}</span> : null}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div class="rail-foot">
+          {os ? (
+            <div class="who"><Avatar name={user} /><span><b>{user}</b>Managing partner</span></div>
+          ) : (
+            <>
+              <div class="who"><Avatar name={portalClient.name} /><span><b>{portalClient.name}</b>{portalClient.kind}</span></div>
+              <p>Your account lead is <strong>{person('daniel').name}</strong>. Send a request any time and we will reply within one working day.</p>
+            </>
+          )}
+          <p>Sample data. Every name and figure here is invented for illustration.</p>
+        </div>
+      </aside>
+      <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+      <div class="main">
+        <header class="topbar">
+          <button class="btn icon-only menu-btn" id="menu" type="button" aria-label="Open navigation" aria-controls="rail" aria-expanded="false"><Icon name="menu" /></button>
+          <div class="crumbs"><span>{product}</span><Icon name="chevron" class="sm" /><b>{here?.label ?? title}</b></div>
+          <span class="spacer"></span>
+          <span class="sample sample-top">Sample data</span>
+          {os && (
+            <button class="btn" type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="Control+K Meta+K"><Icon name="search" class="sm" /><span class="muted">Jump to</span><kbd>⌘K</kbd></button>
+          )}
+          {os ? (
+            <div class="anchor">
+              <button class="btn icon-only" type="button" id="bell" aria-label={`Notifications, ${notes.length} important`} aria-expanded="false" aria-controls="notes"><Icon name="bell" />{notes.length > 0 && <span class="dot"></span>}</button>
+              <div class="modal pop" id="notes" hidden role="region" aria-label="Important notifications">
+                <div class="panel-head"><h2>Needs your eye</h2><p>{notes.length} items</p></div>
+                <ul class="rows">
+                  {notes.map((n) => (
+                    <li><a class="row" href={n.href}><span class="glyph" data-tone={n.tone}><Icon name={n.icon} class="sm" /></span><span class="row-title">{n.text}</span><Icon name="chevron" class="sm" /></a></li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <a class="btn primary" href="/portal/requests"><Icon name="plus" class="sm" />New request</a>
+          )}
+          <button class="btn icon-only" id="theme" type="button" role="switch" aria-checked="false" aria-label="Dark mode"><Icon name="sun" class="sun" /><Icon name="moon" class="moon" /></button>
+        </header>
+        <main id="main" class="page">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    {os && (
+      <dialog class="modal palette" id="palette" aria-label="Jump to">
+        <div class="search"><Icon name="search" /><input class="input" id="palette-input" type="text" placeholder="Jump to a module or run an action" autocomplete="off" aria-label="Search modules and actions" role="combobox" aria-expanded="true" aria-controls="palette-list" /></div>
+        <ul id="palette-list" role="listbox" aria-label="Results">
+          {flat(osNav).map((i) => (<li role="presentation"><a role="option" href={i.href} data-text={`${i.label} ${i.blurb}`}><Icon name={i.icon} /><span>{i.label}</span><small>{i.blurb.split('.')[0]}</small></a></li>))}
+          <li role="presentation"><button type="button" role="option" data-action="theme" data-text="toggle theme dark light mode"><Icon name="moon" /><span>Switch theme</span><small>Dark or light</small></button></li>
+          <li role="presentation"><a role="option" href="/os/assistant" data-text="ask the assistant question"><Icon name="sparkle" /><span>Ask the assistant</span><small>Question about the agency</small></a></li>
+        </ul>
+        <p class="none" id="palette-none" hidden>Nothing matches. Try a module name such as Finance.</p>
+      </dialog>
+    )}
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+    <div class="tip" id="tip" aria-hidden="true"></div>
+    <script>
+      import '../lib/app/client';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  #theme .moon, [data-theme='dark'] #theme .sun { display: none; }
+  [data-theme='dark'] #theme .moon { display: block; }
+  html.anim .chart .draw { stroke-dasharray: 1; animation: draw 1.5s var(--out) both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  html.anim .page { animation: enter 0.5s var(--out) both; }
+  @keyframes enter { from { opacity: 0; translate: 0 10px; } }
+</style>

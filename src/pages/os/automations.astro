@@ -1,0 +1,128 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { automations, runLog } from '../../content/demo';
+
+const when = { trigger: 'When', condition: 'Only if', action: 'Then' } as const;
+const ago = (h: number) => (h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`);
+---
+<App space="os" title="Automations">
+  <PageHead title="Automations" lead="Workflow builder and execution history.">
+    <button class="btn primary" type="button" id="test"><Icon name="zap" class="sm" />Test run</button>
+  </PageHead>
+
+  <div class="grid">
+    <section class="panel s4" aria-labelledby="l-h">
+      <div class="panel-head"><h2 id="l-h">Workflows</h2><p>{automations.length} in this workspace</p></div>
+      <ul class="rows" aria-label="Choose a workflow" id="picker">
+        {automations.map((a, i) => (
+          <li class="pick">
+            <label class="pick-l"><input type="radio" name="auto" value={a.id} checked={i === 0} /><span class="pick-b"><span class="row-title">{a.name}</span><span class="row-sub">{a.steps.length} steps, ran {a.runs} times in 30 days</span></span></label>
+            <button class="switch" type="button" role="switch" aria-checked={a.enabled} aria-label={`${a.name} is on`} data-persist={`auto-${a.id}`} data-on={`${a.name} is on`} data-off={`${a.name} is paused`}></button>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="panel s8" aria-labelledby="b-h">
+      <div class="panel-head"><h2 id="b-h">Builder</h2><p id="b-name">{automations[0].name}</p></div>
+      {automations.map((a, i) => (
+        <ol class="flow" data-flow={a.id} hidden={i > 0} aria-label={`Steps in ${a.name}`}>
+          {a.steps.map((s) => (<li class="node" data-kind={s.kind}><span class="k">{when[s.kind]}</span><b>{s.label}</b><button class="x" type="button" aria-label={`Remove step: ${s.label}`}><Icon name="close" class="sm" /></button></li>))}
+        </ol>
+      ))}
+      <form class="add" id="add-step">
+        <div class="field"><label for="kind">Add a step</label>
+          <div class="add-row">
+            <select class="select" id="kind" name="kind"><option value="condition">Only if…</option><option value="action" selected>Then…</option></select>
+            <select class="select" id="what" name="what" aria-label="Step"></select>
+            <button class="btn" type="submit"><Icon name="plus" class="sm" />Add</button>
+          </div>
+        </div>
+      </form>
+      <p class="hint">A test run walks through the steps and shows what would happen. Nothing is sent from this preview.</p>
+    </section>
+  </div>
+
+  <section class="panel tight" aria-labelledby="h-h">
+    <div class="panel-head"><h2 id="h-h">Execution history</h2><p>Sample runs</p></div>
+    <div class="tbl-wrap">
+      <table class="tbl" id="history">
+        <thead><tr><th scope="col">When</th><th scope="col">Workflow</th><th scope="col">Result</th><th scope="col">Took</th><th scope="col">What happened</th></tr></thead>
+        <tbody>
+          {runLog.map((r) => (<tr><td class="num">{ago(r.hoursAgo)}</td><td><b>{r.automation}</b></td><td><span class="chip" data-tone={r.ok ? 'good' : 'bad'}>{r.ok ? 'Done' : 'Failed'}</span></td><td class="num">{(r.ms / 1000).toFixed(1)}s</td><td class="muted">{r.note}</td></tr>))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</App>
+
+<script>
+  const options: Record<string, string[]> = {
+    condition: ['Amount is over $2,000', 'Client is marked at risk', 'Marked urgent', 'Outside working hours'],
+    action: ['Email the client', 'Create a task', 'Notify the account lead', 'Post to the team channel', 'Add to the partner’s agenda'],
+  };
+  const when: Record<string, string> = { trigger: 'When', condition: 'Only if', action: 'Then' };
+  const kind = document.getElementById('kind') as HTMLSelectElement, what = document.getElementById('what') as HTMLSelectElement;
+  const fill = () => { what.replaceChildren(...options[kind.value].map((o) => new Option(o, o))); };
+  kind.addEventListener('change', fill); fill();
+
+  const flows = [...document.querySelectorAll<HTMLElement>('[data-flow]')];
+  const current = () => flows.find((f) => !f.hidden)!;
+  const toast = (m: string) => dispatchEvent(new CustomEvent('app:toast', { detail: m }));
+  const mkNode = (k: string, label: string) => {
+    const li = document.createElement('li'); li.className = 'node'; li.dataset.kind = k;
+    const s = document.createElement('span'); s.className = 'k'; s.textContent = when[k];
+    const b = document.createElement('b'); b.textContent = label;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', `Remove step: ${label}`); x.textContent = '×';
+    li.append(s, b, x); return li;
+  };
+
+  for (const r of document.querySelectorAll<HTMLInputElement>('#picker input[name=auto]')) r.addEventListener('change', () => {
+    for (const f of flows) f.hidden = f.dataset.flow !== r.value;
+    document.getElementById('b-name')!.textContent = r.closest('.pick')!.querySelector('.row-title')!.textContent;
+  });
+  document.addEventListener('click', (e) => {
+    const x = (e.target as Element).closest('.node .x'); if (!x) return;
+    const node = x.closest('.node') as HTMLElement;
+    if (node.dataset.kind === 'trigger') return toast('Every workflow needs a starting point, so the first step stays.');
+    node.remove(); toast('Step removed');
+  });
+  document.getElementById('add-step')!.addEventListener('submit', (e) => { e.preventDefault(); current().append(mkNode(kind.value, what.value)); toast('Step added'); });
+
+  document.getElementById('test')!.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement; btn.disabled = true;
+    const nodes = [...current().querySelectorAll<HTMLElement>('.node')];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const n of nodes) { n.classList.add('run'); if (!calm) await new Promise((r) => setTimeout(r, 520)); }
+    setTimeout(() => nodes.forEach((n) => n.classList.remove('run')), calm ? 0 : 900);
+    const name = document.getElementById('b-name')!.textContent;
+    const tr = document.createElement('tr');
+    for (const [t, c] of [['Just now', 'num'], [name!, ''], ['Test', ''], ['0.0s', 'num'], [`Walked through ${nodes.length} steps. Nothing was sent.`, 'muted']] as const) { const td = document.createElement('td'); td.textContent = t; if (c) td.className = c; tr.append(td); }
+    document.querySelector('#history tbody')!.prepend(tr);
+    toast('Test run finished. Nothing was sent.'); btn.disabled = false;
+  });
+</script>
+
+<style>
+  .pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+  .pick:first-child { border-top: 0; }
+  .pick-l { position: relative; display: block; cursor: pointer; }
+  .pick-l input { position: absolute; opacity: 0; }
+  .pick-b { display: grid; padding: 0.55rem 0.7rem; border-radius: 0 var(--bend) 0 var(--bend); transition: background-color 0.2s; }
+  .pick-l:hover .pick-b { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .pick-l input:checked + .pick-b { background: var(--s3); box-shadow: inset 0 1px 0 var(--edge); }
+  .pick-l input:focus-visible + .pick-b { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  .flow { display: grid; justify-items: center; gap: 0; padding: 1rem 0 0.5rem; counter-reset: n; }
+  .flow[hidden] { display: none; }
+  .node { --k: var(--ink3); position: relative; display: grid; grid-template-columns: 4.6rem 1fr auto; gap: 0.9rem; align-items: center; width: min(32rem, 100%); padding: 0.85rem 0.9rem 0.85rem 1rem; background: var(--s2); border: 1px solid var(--line); border-left: 3px solid var(--k); border-radius: 0 var(--bend) 0 var(--bend); margin-bottom: 1.6rem; transition: background-color 0.3s, border-color 0.3s; }
+  .node::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 1.6rem; background: linear-gradient(var(--line2), var(--line)); }
+  .node:last-child { margin-bottom: 0; } .node:last-child::after { display: none; }
+  .node[data-kind='trigger'] { --k: var(--brass); } .node[data-kind='condition'] { --k: var(--ink2); } .node[data-kind='action'] { --k: var(--good); }
+  .node .k { font-size: var(--t-xs); font-weight: 700; color: var(--k); } .node b { font-weight: 620; }
+  .node .x { width: 1.8rem; height: 1.8rem; border: 0; background: none; color: var(--ink3); border-radius: 0 6px 0 6px; font-size: 1.2rem; line-height: 1; } .node .x:hover { background: var(--s3); color: var(--ink); }
+  .node.run { background: color-mix(in srgb, var(--k) 20%, var(--s2)); border-color: var(--k); }
+  .add-row { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.6rem; } @media (max-width: 40rem) { .add-row { grid-template-columns: 1fr; } }
+</style>

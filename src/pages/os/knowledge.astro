@@ -1,0 +1,55 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { knowledge, person } from '../../content/demo';
+import { addDays, fmtDate } from '../../lib/app/format';
+
+const kinds = ['SOP', 'Template', 'Guide'];
+---
+<App space="os" title="Knowledge">
+  <PageHead title="Knowledge" lead="SOPs, templates and internal documentation.">
+    <button class="btn" type="button" data-download="tandem-sop-sample.txt" data-body={`Sample SOP template\n\nPurpose:\nOwner:\nSteps:\n1.\n2.\n3.\nDone when:\n`}><Icon name="download" class="sm" />SOP template</button>
+  </PageHead>
+
+  <div class="split" data-filterable>
+    <section class="panel list" aria-label="Documents">
+      <div class="search"><Icon name="search" class="sm" /><input class="input" type="search" placeholder="Search documents" aria-label="Search documents" data-filter-text /></div>
+      <div class="seg" role="radiogroup" aria-label="Filter by type">
+        <label><input type="radio" name="kind" value="all" checked data-filter-status /><span>All</span></label>
+        {kinds.map((k) => (<label><input type="radio" name="kind" value={k} data-filter-status /><span>{k}s</span></label>))}
+      </div>
+      <div data-tabs>
+        <div class="docs" role="tablist" aria-label="Documents" aria-orientation="vertical">
+          {knowledge.map((k, i) => (
+            <button data-item data-status={k.kind} data-text={`${k.title} ${k.kind} ${k.steps.join(' ')}`} role="tab" id={`kt-${k.id}`} aria-controls={`kp-${k.id}`} aria-selected={i === 0} data-hash={k.id}><span class="glyph"><Icon name="book" class="sm" /></span><span><b>{k.title}</b><small>{k.kind}, updated {fmtDate(addDays(k.updated))}</small></span></button>
+          ))}
+        </div>
+      </div>
+      <div class="empty" data-empty hidden><strong>No document matches.</strong><span>Try another word.</span></div>
+    </section>
+
+    <div class="reader">
+      {knowledge.map((k, i) => (
+        <article class="panel" id={`kp-${k.id}`} role="tabpanel" aria-labelledby={`kt-${k.id}`} hidden={i > 0}>
+          <div class="panel-head"><h2>{k.title}</h2><span class="chip" data-tone="quiet">{k.kind}</span></div>
+          <p class="muted">Owned by {person(k.owner).name}. Last updated {fmtDate(addDays(k.updated))}. Sample content.</p>
+          <ol class="steps">{k.steps.map((s) => (<li>{s}</li>))}</ol>
+        </article>
+      ))}
+    </div>
+  </div>
+</App>
+
+<style>
+  .split { display: grid; gap: 1rem; align-items: start; } @media (min-width: 64rem) { .split { grid-template-columns: 22rem minmax(0, 1fr); } }
+  .list { gap: 0.9rem; } .docs { display: grid; gap: 0.2rem; }
+  .docs button { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: center; width: 100%; padding: 0.6rem 0.7rem; border: 0; background: none; text-align: left; border-radius: 0 var(--bend) 0 var(--bend); transition: background-color 0.2s; }
+  .docs button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .docs button[aria-selected='true'] { background: var(--s3); box-shadow: inset 0 1px 0 var(--edge); }
+  .docs b { display: block; font-weight: 620; line-height: 1.3; } .docs small { color: var(--ink3); font-size: var(--t-xs); font-weight: 560; }
+  .docs button[hidden] { display: none; }
+  .steps { display: grid; gap: 0.8rem; counter-reset: s; max-width: 46rem; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 2rem 1fr; gap: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--line); line-height: 1.5; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 1.7rem; height: 1.7rem; font-size: var(--t-xs); font-weight: 700; background: var(--s3); border-radius: 0 7px 0 7px; }
+</style>

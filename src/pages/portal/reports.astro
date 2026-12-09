@@ -1,0 +1,61 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/app/Icon.astro';
+import PageHead from '../../components/app/PageHead.astro';
+import { kpis, portalClient as me, portalReports } from '../../content/demo';
+import type { Metric } from '../../content/demo';
+import { columns } from '../../lib/app/charts';
+import { monthName, monthYear, num } from '../../lib/app/format';
+
+const labels = Array.from({ length: 6 }, (_, k) => monthName(5 - k, 'short'));
+const show = (m: Metric, v: number) => (m.unit === '%' ? `${v.toFixed(1)}%` : num(v));
+const k = kpis[me.id];
+// report for `back` months ago shows that month's value (index 5 - back) against the one before it
+const idx = (back: number) => 5 - back;
+---
+<App space="portal" title="Reports">
+  <PageHead title="Reports" lead="Your monthly performance reports." />
+  <div data-tabs>
+    <div class="tabs" role="tablist" aria-label="Choose a month">
+      {portalReports.map((r, i) => (<button role="tab" id={`rt-${r.back}`} aria-controls={`rp-${r.back}`} aria-selected={i === 0} data-hash={`m${r.back}`}>{monthYear(r.back)}</button>))}
+    </div>
+  </div>
+
+  {portalReports.map((r, i) => {
+    const rows = [['Metric', 'This month', 'Last month', 'Change'], ...k.map((m) => { const v = m.series[idx(r.back)], p = m.series[idx(r.back) - 1]; return [m.label, show(m, v), show(m, p), `${(((v - p) / p) * 100).toFixed(1)}%`]; })];
+    return (
+      <div id={`rp-${r.back}`} role="tabpanel" aria-labelledby={`rt-${r.back}`} hidden={i > 0} class="report">
+        <section class="panel head" aria-labelledby={`rh-${r.back}`}>
+          <div><h2 id={`rh-${r.back}`}>{monthYear(r.back)}, in short</h2><p class="summary">{r.summary}</p></div>
+          <div class="actions">
+            <button class="btn" type="button" data-download={`harbor-vine-report-${monthName(r.back, 'short').toLowerCase()}-sample.csv`} data-csv={JSON.stringify(rows)}><Icon name="download" class="sm" />Download CSV</button>
+            <button class="btn" type="button" onclick="print()"><Icon name="file" class="sm" />Print or save as PDF</button>
+          </div>
+        </section>
+        <ul class="kpis">
+          {k.map((m) => { const v = m.series[idx(r.back)], p = m.series[idx(r.back) - 1], d = ((v - p) / p) * 100, good = m.better === 'up' ? d >= 0 : d <= 0; return (
+            <li class="panel kpi">
+              <h3 class="muted t">{m.label}</h3>
+              <p class="v">{show(m, v)}</p>
+              <p><span class="chip" data-tone={good ? 'good' : 'bad'}>{d >= 0 ? 'Up' : 'Down'} {Math.abs(d).toFixed(1)}%</span> <span class="row-sub">on {monthName(r.back + 1)}</span></p>
+              <div set:html={columns(m.series, labels, { fmt: (x) => show(m, x), label: `${m.label}, six months, ${show(m, v)} in ${monthName(r.back)}`, hi: idx(r.back) })} />
+            </li>); })}
+        </ul>
+        <div class="grid">
+          <section class="panel s6"><div class="panel-head"><h2>What we did</h2></div><ul class="list">{r.did.map((x) => (<li>{x}</li>))}</ul></section>
+          <section class="panel s6"><div class="panel-head"><h2>What comes next</h2></div><ul class="list nx">{r.next.map((x) => (<li>{x}</li>))}</ul></section>
+        </div>
+      </div>
+    );
+  })}
+  <p class="hint">Sample figures for illustration. Real reports use your own website, sales and social numbers.</p>
+</App>
+
+<style>
+  .report { display: grid; gap: 1rem; } .report[hidden] { display: none; }
+  .head { grid-template-columns: 1fr; } @media (min-width: 60rem) { .head { grid-template-columns: 1fr auto; align-items: end; } }
+  .head h2 { font-size: var(--t-xl); margin-bottom: 0.6rem; } .summary { font-size: var(--t-l); line-height: 1.45; max-width: 46ch; color: var(--ink2); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; list-style: none; }
+  .kpi { gap: 0.4rem; } .kpi .t { font-size: var(--t-s); font-weight: 620; } .kpi .v { font-size: var(--t-2xl); font-weight: 480; letter-spacing: -0.03em; line-height: 1.05; }
+  .list { display: grid; gap: 0.6rem; } .list li { padding-left: 1.2rem; position: relative; } .list li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 0.4rem; height: 0.4rem; background: var(--good); rotate: 45deg; } .list.nx li::before { background: var(--brass); }
+</style>
