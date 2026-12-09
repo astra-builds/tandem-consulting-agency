@@ -8,12 +8,9 @@ import { sum, workload } from '../../lib/app/derive';
 import { addDays, fmtShort } from '../../lib/app/format';
 
 const owns: Record<string, string[]> = {
-  amara: ['Strategy and contracts', 'Renewals and new business', 'Final read on audits'],
-  daniel: ['Client relationships', 'Operations projects', 'Weekly client summaries'],
-  mei: ['Design and brand work', 'Website visuals', 'Photography direction'],
-  sofia: ['Financial audits', 'Invoicing and collections', 'Monthly report numbers'],
-  karim: ['Website builds', 'Online ordering and bookings', 'Launch checks'],
-  priya: ['Social calendars', 'Post approvals', 'Reach and engagement notes'],
+  tasnim: ['Strategy and contracts', 'Financial audits and collections', 'Renewals and new business'],
+  ujjal: ['Websites and online ordering', 'Design and launch checks', 'Systems and integrations'],
+  nabil: ['Client relationships and operations', 'Social calendars and approvals', 'Weekly client summaries'],
 };
 const stat = team.map((m) => ({ m, w: workload(m.id), open: tasks.filter((t) => t.owner === m.id && t.status !== 'done') }));
 const over = stat.filter((s) => s.w.pct > 100);
@@ -43,7 +40,7 @@ const hours = (id: string, c: string) => ((team.find((t) => t.id === id)!.load a
             <span class="bar tall" style={`--v:${Math.min(w.pct, 100)}`} data-tone={w.pct > 100 ? 'bad' : w.pct > 85 ? 'warn' : undefined} role="img" aria-label={`${w.pct}% of capacity`}><i></i></span>
             {w.pct > 100 && <span class="chip" data-tone="bad">{w.pct - 100}% over capacity</span>}</div>
           <div><h3>Owns</h3><ul class="owns">{owns[m.id].map((o) => (<li>{o}</li>))}</ul></div>
-          <p class="next"><b>{open.length} open tasks.</b> {next ? <>Next: {next.title}, {next.due < 0 ? `${-next.due} days late` : `due ${fmtShort(addDays(next.due))}`}.</> : 'Nothing open.'}</p>
+          <p class="next"><b>{open.length} open tasks.</b> {next ? <>Next: {next.title}, {next.due < 0 ? `${-next.due} day${next.due === -1 ? "" : "s"} late` : `due ${fmtShort(addDays(next.due))}`}.</> : 'Nothing open.'}</p>
         </li>
       );
     })}

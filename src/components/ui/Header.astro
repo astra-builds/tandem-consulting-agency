@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { nav, primaryAction } from '../../config/site';
+import { nav, primaryAction, signIn } from '../../config/site';
 interface Props { tone?: 'night' | 'ivory'; home?: boolean }
 const { tone = 'night', home = false } = Astro.props;
 const current = Astro.url.pathname.replace(/\/$/, '') || '/';
@@ -14,12 +14,15 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
       ))}
     </ul>
   </nav>
-  <a class="btn act" href={primaryAction.href} data-magnetic>{primaryAction.label}</a>
+  <div class="right">
+    <a class="signin" href={signIn.href}>{signIn.label}</a>
+    <a class="btn act" href={primaryAction.href} data-magnetic>{primaryAction.label}</a>
+  </div>
   <details class="compact">
     <summary><span class="when-closed">Menu</span><span class="when-open">Close</span></summary>
     <nav class="sheet" aria-label="Main">
       <ul>
-        {[...nav, primaryAction].map((item, i) => (
+        {[...nav, signIn, primaryAction].map((item, i) => (
           <li style={`--i:${i}`}><a href={item.href} aria-current={current === item.href ? 'page' : undefined}>{item.label}</a></li>
         ))}
       </ul>
@@ -47,7 +50,10 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
   .menu a span::after { content: attr(data-label) / ''; position: absolute; left: 0; top: 100%; }
   .menu a:hover span { translate: 0 -100%; }
   .menu a[aria-current] { box-shadow: 0 1px 0 currentColor; }
-  .act { justify-self: end; min-height: 3rem; padding: 0 1.35rem; font-size: 0.95rem; }
+  .right { justify-self: end; display: flex; align-items: center; gap: clamp(1rem, 2vw, 2rem); }
+  .signin { font-weight: 600; text-decoration: none; padding: 0.4rem 0; box-shadow: 0 1px 0 transparent; transition: box-shadow 0.3s; }
+  .signin:hover, .signin:focus-visible { box-shadow: 0 1px 0 currentColor; }
+  .act { min-height: 3rem; padding: 0 1.35rem; font-size: 0.95rem; }
   .site-header[data-tone='ivory'] .act { --btn-bg: var(--night); --btn-fg: var(--ivory); }
   /* on the opening screen the light shapes own the top right */
   .home .act { transition: opacity 0.35s, visibility 0.35s, translate 0.6s var(--out); }
@@ -76,7 +82,7 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 
   @media (max-width: 56rem) {
     .site-header { grid-template-columns: 1fr auto; }
-    .menu, .act { display: none; }
+    .menu, .right { display: none; }
     .compact { display: block; }
     .site-header:has(details[open])::before { opacity: 0; }
     .site-header:has(details[open]) .brand { position: relative; z-index: 2; color: var(--ivory); }

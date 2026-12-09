@@ -9,31 +9,32 @@ import Logo from '../components/ui/Logo.astro';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Preview | Tandem Consulting</title>
+    <title>Sign in | Tandem Consulting</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <a class="back" href="/">Back to the website</a>
     <main class="doors">
       <a class="door ivory" href="/portal" aria-labelledby="p-h">
         <span class="brand"><Logo /></span>
         <span class="body">
-          <span class="tag">For clients</span>
+          <span class="tag">Sign in as a client</span>
           <h1 id="p-h">Client portal</h1>
           <p>One calm place to see progress, read monthly reports, download invoices and ask us for things.</p>
-          <span class="go">Open the sample portal</span>
+          <span class="go">Enter the client portal</span>
         </span>
       </a>
       <a class="door night" href="/os" aria-labelledby="o-h">
         <span class="brand" aria-hidden="true"></span>
         <span class="body">
-          <span class="tag">For the team</span>
+          <span class="tag">Sign in as the team</span>
           <h2 id="o-h">Tandem OS</h2>
           <p>The agency’s operating environment. Open it in the morning and see how the day looks.</p>
-          <span class="go">Open the sample workspace</span>
+          <span class="go">Enter Tandem OS</span>
         </span>
       </a>
     </main>
-    <p class="note">Preview with sample data. No client exists yet, so every name and number is invented.</p>
+    <p class="note">Accounts are not set up yet, so no password is needed. Both areas open with sample data, and every client name and number is invented.</p>
   </body>
 </html>
 
@@ -56,6 +57,8 @@ import Logo from '../components/ui/Logo.astro';
   .go { display: inline-flex; width: max-content; margin-top: 1rem; padding: 0.95rem 1.5rem; font-weight: 700; background: var(--night); color: var(--ivory); border-radius: 0 18px 0 18px; transition: translate 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
   .night .go { background: var(--ivory); color: var(--night); }
   .door:hover .go { translate: 6px 0; }
+  .back { position: fixed; z-index: 5; top: 1.2rem; right: 1.4rem; padding: 0.55rem 1rem; font-weight: 650; font-size: 0.9rem; text-decoration: none; background: rgb(12 11 10 / 0.85); color: var(--ivory); border-radius: 0 12px 0 12px; }
+  .back:hover, .back:focus-visible { background: var(--ivory); color: var(--night); }
   .note { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 0.7rem 1rem; text-align: center; font-size: 0.85rem; font-weight: 600; background: rgb(12 11 10 / 0.9); color: var(--stone); backdrop-filter: blur(6px); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>

@@ -17,6 +17,8 @@ export const nav = [
   { href: '/why-us', label: 'Why us' },
 ];
 
+export const signIn = { href: '/sign-in', label: 'Sign in' };
+
 export const primaryAction = { href: '/contact', label: 'Talk through the numbers' };
 
 export const whatsappHref = (text = '') => `https://wa.me/${site.whatsapp.international}${text ? `?text=${encodeURIComponent(text)}` : ''}`;

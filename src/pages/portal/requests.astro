@@ -6,7 +6,7 @@ import { person, seedRequests } from '../../content/demo';
 import { fmtShort, iso } from '../../lib/app/format';
 
 const kinds = ['Change to the website', 'Social media post', 'Question about money', 'Something else'];
-const lead = person('daniel');
+const lead = person('nabil');
 const seed = seedRequests.map((r) => ({ ...r, filed: iso(r.filed) }));
 const tone = { 'In progress': 'warn', Scheduled: 'warn', Answered: 'good', Received: 'quiet' } as Record<string, string>;
 ---

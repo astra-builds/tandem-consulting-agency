@@ -24,7 +24,7 @@ const delta = (s: number[]) => ((s.at(-1)! - s.at(-2)!) / s.at(-2)!) * 100;
 const inv = invoices.filter((i) => i.clientId === me.id).slice(0, 3);
 const docs = documents.slice(2, 5);
 const first = me.contacts[0].name.split(' ')[0];
-const lead = person('daniel');
+const lead = person('nabil');
 const unitFmt = (u: string, v: number) => (u === '%' ? `${v.toFixed(1)}%` : num(v));
 ---
 <App space="portal" title="Home">
@@ -32,7 +32,7 @@ const unitFmt = (u: string, v: number) => (u === '%' ? `${v.toFixed(1)}%` : num(
     <div>
       <p class="muted"><span data-greeting>Hello.</span> This is where {me.name} stands.</p>
       <h1 id="hi">{first}, <a href="/portal/projects">{mine.length} pieces of work</a> are moving{waiting.length ? <>, and <a href="/portal/deliverables">{waiting.length === 1 ? 'one thing needs' : `${waiting.length} things need`} you</a></> : null}.</h1>
-      <p class="lead">Your next monthly report arrives {rel(nextReport.due)}. Ask {lead.name.split(' ')[0]}, your account lead, for anything in between.</p>
+      <p class="lead">Your next monthly report arrives {rel(nextReport.due)}. Ask {lead.name.split(' ')[0]}, your main contact, for anything in between.</p>
       <div class="actions"><a class="btn primary" href="/portal/requests"><Icon name="plus" class="sm" />Send a request</a><a class="btn" href="/portal/reports">Read the latest report</a></div>
     </div>
     <aside class="wait" aria-labelledby="wt">

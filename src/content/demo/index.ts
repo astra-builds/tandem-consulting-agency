@@ -6,33 +6,30 @@ export type Service = 'Website' | 'Social media' | 'Financial audit' | 'Operatio
 export const services: Service[] = ['Website', 'Social media', 'Financial audit', 'Operations'];
 
 export const team = [
-  { id: 'amara', name: 'Amara Okafor', role: 'Managing partner', capacity: 20, load: { harbor: 3, juniper: 2, northgate: 3, fennel: 2, calder: 2, saffron: 3 } },
-  { id: 'daniel', name: 'Daniel Reyes', role: 'Account lead', capacity: 36, load: { harbor: 8, juniper: 3, fennel: 3, calder: 9, saffron: 7 } },
-  { id: 'mei', name: 'Mei Tanaka', role: 'Designer', capacity: 36, load: { harbor: 6, juniper: 8, fennel: 6, saffron: 6 } },
-  { id: 'sofia', name: 'Sofia Lindqvist', role: 'Finance analyst', capacity: 32, load: { harbor: 7, northgate: 12, fennel: 4, calder: 6 } },
-  { id: 'karim', name: 'Karim Haddad', role: 'Developer', capacity: 36, load: { harbor: 12, juniper: 10, saffron: 16 } },
-  { id: 'priya', name: 'Priya Nair', role: 'Social and content', capacity: 36, load: { harbor: 8, juniper: 6, fennel: 10, saffron: 5 } },
+  { id: 'tasnim', name: 'Chowdhury Tasnim Mursalin', role: 'CEO', capacity: 40, load: { harbor: 8, northgate: 12, fennel: 6, calder: 6 } },
+  { id: 'ujjal', name: 'Kamrul Hasan Ujjal', role: 'CTO', capacity: 40, load: { harbor: 12, juniper: 12, saffron: 14 } },
+  { id: 'nabil', name: 'Mohannat Islam Nabil', role: 'COO', capacity: 40, load: { harbor: 11, juniper: 7, fennel: 6, calder: 11, saffron: 9 } },
 ] as const;
 export type TeamId = (typeof team)[number]['id'];
 
 export type Health = 'good' | 'watch' | 'risk';
 export const clients = [
-  { id: 'harbor', name: 'Harbor & Vine', kind: 'Restaurant', status: 'active', health: 'good', monthsWith: 11, retainer: 4200, services: ['Website', 'Social media', 'Financial audit', 'Operations'], owner: 'daniel', renewIn: 140,
+  { id: 'harbor', name: 'Harbor & Vine', kind: 'Restaurant', status: 'active', health: 'good', monthsWith: 11, retainer: 4200, services: ['Website', 'Social media', 'Financial audit', 'Operations'], owner: 'nabil', renewIn: 140,
     contacts: [{ name: 'Elena Marchetti', role: 'Owner' }, { name: 'Tomas Reid', role: 'General manager' }],
     note: 'Owner prefers a short weekly summary and one monthly call. Second location under discussion.' },
-  { id: 'juniper', name: 'Juniper Row Bakery', kind: 'Bakery', status: 'active', health: 'good', monthsWith: 8, retainer: 2400, services: ['Website', 'Social media'], owner: 'daniel', renewIn: 95,
+  { id: 'juniper', name: 'Juniper Row Bakery', kind: 'Bakery', status: 'active', health: 'good', monthsWith: 8, retainer: 2400, services: ['Website', 'Social media'], owner: 'nabil', renewIn: 95,
     contacts: [{ name: 'Nadia Boyce', role: 'Owner' }], note: 'Seasonal peaks around holidays. Wholesale enquiries are growing.' },
-  { id: 'northgate', name: 'Northgate Dental', kind: 'Dental clinic', status: 'active', health: 'watch', monthsWith: 6, retainer: 3600, services: ['Financial audit', 'Operations', 'Website'], owner: 'amara', renewIn: 24,
+  { id: 'northgate', name: 'Northgate Dental', kind: 'Dental clinic', status: 'active', health: 'watch', monthsWith: 6, retainer: 3600, services: ['Financial audit', 'Operations', 'Website'], owner: 'tasnim', renewIn: 24,
     contacts: [{ name: 'Dr. Samir Patel', role: 'Principal dentist' }, { name: 'Joy Whitfield', role: 'Practice manager' }], note: 'Contract renews soon. Wants a clearer view of chair utilisation.' },
-  { id: 'fennel', name: 'Fennel & Flint', kind: 'Boutique retail', status: 'active', health: 'good', monthsWith: 5, retainer: 2900, services: ['Social media', 'Financial audit'], owner: 'priya', renewIn: 170,
+  { id: 'fennel', name: 'Fennel & Flint', kind: 'Boutique retail', status: 'active', health: 'good', monthsWith: 5, retainer: 2900, services: ['Social media', 'Financial audit'], owner: 'nabil', renewIn: 170,
     contacts: [{ name: 'Rosa Delgado', role: 'Founder' }], note: 'Launching a new collection; launch posts are in review.' },
-  { id: 'calder', name: 'Calder Auto Group', kind: 'Auto repair', status: 'active', health: 'watch', monthsWith: 4, retainer: 3100, services: ['Operations', 'Financial audit'], owner: 'daniel', renewIn: 210,
+  { id: 'calder', name: 'Calder Auto Group', kind: 'Auto repair', status: 'active', health: 'watch', monthsWith: 4, retainer: 3100, services: ['Operations', 'Financial audit'], owner: 'nabil', renewIn: 210,
     contacts: [{ name: 'Marcus Calder', role: 'Owner' }, { name: 'Hui Zhang', role: 'Service manager' }], note: 'Last invoice is overdue. Process mapping is the current focus.' },
-  { id: 'saffron', name: 'Saffron Table', kind: 'Restaurant', status: 'active', health: 'risk', monthsWith: 3, retainer: 3800, services: ['Website', 'Social media', 'Operations'], owner: 'daniel', renewIn: 260,
+  { id: 'saffron', name: 'Saffron Table', kind: 'Restaurant', status: 'active', health: 'risk', monthsWith: 3, retainer: 3800, services: ['Website', 'Social media', 'Operations'], owner: 'nabil', renewIn: 260,
     contacts: [{ name: 'Idris Mbeki', role: 'Owner' }], note: 'Website is late waiting on photography. Overdue invoice. Needs a call this week.' },
-  { id: 'willow', name: 'Willow Street Café', kind: 'Café', status: 'onboarding', health: 'good', monthsWith: 0, retainer: 1800, services: ['Financial audit'], owner: 'amara', renewIn: 365,
+  { id: 'willow', name: 'Willow Street Café', kind: 'Café', status: 'onboarding', health: 'good', monthsWith: 0, retainer: 1800, services: ['Financial audit'], owner: 'tasnim', renewIn: 365,
     contacts: [{ name: 'Beth Okoye', role: 'Owner' }], note: 'Kick-off booked. Waiting on twelve months of sales exports.' },
-  { id: 'brightline', name: 'Brightline Fitness', kind: 'Gym', status: 'paused', health: 'watch', monthsWith: 14, retainer: 0, services: ['Website'], owner: 'amara', renewIn: -30,
+  { id: 'brightline', name: 'Brightline Fitness', kind: 'Gym', status: 'paused', health: 'watch', monthsWith: 14, retainer: 0, services: ['Website'], owner: 'tasnim', renewIn: -30,
     contacts: [{ name: 'Carl Jensen', role: 'Owner' }], note: 'Paused over winter. Check in after the new year.' },
 ] as const;
 export type ClientId = (typeof clients)[number]['id'];
@@ -42,42 +39,42 @@ export const activeClients = clients.filter((c) => c.status === 'active');
 
 export type ProjectStatus = 'planned' | 'underway' | 'review' | 'done';
 export const projects: { id: string; clientId: ClientId; name: string; service: Service; status: ProjectStatus; progress: number; start: number; due: number; owner: TeamId }[] = [
-  { id: 'p1', clientId: 'harbor', name: 'Website refresh and online ordering', service: 'Website', status: 'underway', progress: 64, start: -40, due: 21, owner: 'karim' },
-  { id: 'p2', clientId: 'harbor', name: 'Social media programme', service: 'Social media', status: 'underway', progress: 55, start: -60, due: 21, owner: 'priya' },
-  { id: 'p3', clientId: 'harbor', name: 'Food and labour cost audit', service: 'Financial audit', status: 'review', progress: 88, start: -45, due: 6, owner: 'sofia' },
-  { id: 'p4', clientId: 'harbor', name: 'Opening hours and ordering workflow', service: 'Operations', status: 'underway', progress: 38, start: -14, due: 35, owner: 'daniel' },
-  { id: 'p5', clientId: 'juniper', name: 'Bakery site rebuild', service: 'Website', status: 'underway', progress: 30, start: -20, due: 45, owner: 'karim' },
-  { id: 'p6', clientId: 'northgate', name: 'Practice margin audit', service: 'Financial audit', status: 'underway', progress: 72, start: -35, due: 10, owner: 'sofia' },
-  { id: 'p7', clientId: 'fennel', name: 'Collection launch content', service: 'Social media', status: 'review', progress: 90, start: -25, due: 3, owner: 'priya' },
-  { id: 'p8', clientId: 'calder', name: 'Workshop scheduling process', service: 'Operations', status: 'underway', progress: 25, start: -12, due: 28, owner: 'daniel' },
-  { id: 'p9', clientId: 'saffron', name: 'Menu and reservations site', service: 'Website', status: 'underway', progress: 48, start: -50, due: -2, owner: 'karim' },
-  { id: 'p10', clientId: 'saffron', name: 'Staff rota overhaul', service: 'Operations', status: 'planned', progress: 0, start: 7, due: 50, owner: 'daniel' },
-  { id: 'p11', clientId: 'willow', name: 'Sales and margin baseline', service: 'Financial audit', status: 'planned', progress: 0, start: 4, due: 30, owner: 'sofia' },
-  { id: 'p12', clientId: 'juniper', name: 'Autumn social programme', service: 'Social media', status: 'done', progress: 100, start: -90, due: -12, owner: 'priya' },
+  { id: 'p1', clientId: 'harbor', name: 'Website refresh and online ordering', service: 'Website', status: 'underway', progress: 64, start: -40, due: 21, owner: 'ujjal' },
+  { id: 'p2', clientId: 'harbor', name: 'Social media programme', service: 'Social media', status: 'underway', progress: 55, start: -60, due: 21, owner: 'nabil' },
+  { id: 'p3', clientId: 'harbor', name: 'Food and labour cost audit', service: 'Financial audit', status: 'review', progress: 88, start: -45, due: 6, owner: 'tasnim' },
+  { id: 'p4', clientId: 'harbor', name: 'Opening hours and ordering workflow', service: 'Operations', status: 'underway', progress: 38, start: -14, due: 35, owner: 'nabil' },
+  { id: 'p5', clientId: 'juniper', name: 'Bakery site rebuild', service: 'Website', status: 'underway', progress: 30, start: -20, due: 45, owner: 'ujjal' },
+  { id: 'p6', clientId: 'northgate', name: 'Practice margin audit', service: 'Financial audit', status: 'underway', progress: 72, start: -35, due: 10, owner: 'tasnim' },
+  { id: 'p7', clientId: 'fennel', name: 'Collection launch content', service: 'Social media', status: 'review', progress: 90, start: -25, due: 3, owner: 'nabil' },
+  { id: 'p8', clientId: 'calder', name: 'Workshop scheduling process', service: 'Operations', status: 'underway', progress: 25, start: -12, due: 28, owner: 'nabil' },
+  { id: 'p9', clientId: 'saffron', name: 'Menu and reservations site', service: 'Website', status: 'underway', progress: 48, start: -50, due: -2, owner: 'ujjal' },
+  { id: 'p10', clientId: 'saffron', name: 'Staff rota overhaul', service: 'Operations', status: 'planned', progress: 0, start: 7, due: 50, owner: 'nabil' },
+  { id: 'p11', clientId: 'willow', name: 'Sales and margin baseline', service: 'Financial audit', status: 'planned', progress: 0, start: 4, due: 30, owner: 'tasnim' },
+  { id: 'p12', clientId: 'juniper', name: 'Autumn social programme', service: 'Social media', status: 'done', progress: 100, start: -90, due: -12, owner: 'nabil' },
 ];
 export const project = (id: string) => projects.find((p) => p.id === id)!;
 
 export type TaskStatus = 'todo' | 'doing' | 'review' | 'blocked' | 'done';
 export const tasks: { id: string; projectId: string; title: string; owner: TeamId; due: number; status: TaskStatus; high?: boolean }[] = [
-  { id: 't1', projectId: 'p9', title: 'Get final menu photography from Saffron Table', owner: 'karim', due: -3, status: 'blocked', high: true },
-  { id: 't2', projectId: 'p3', title: 'Send audit draft to Harbor & Vine for review', owner: 'sofia', due: 1, status: 'doing', high: true },
-  { id: 't3', projectId: 'p7', title: 'Schedule launch posts for Fennel & Flint', owner: 'priya', due: 1, status: 'doing', high: true },
-  { id: 't4', projectId: 'p1', title: 'Build online ordering checkout', owner: 'karim', due: 5, status: 'doing' },
-  { id: 't5', projectId: 'p6', title: 'Reconcile Northgate supplier invoices', owner: 'sofia', due: -1, status: 'todo', high: true },
-  { id: 't6', projectId: 'p8', title: 'Map the current booking flow at Calder Auto', owner: 'daniel', due: 4, status: 'doing' },
-  { id: 't7', projectId: 'p5', title: 'Homepage design, round two', owner: 'mei', due: 6, status: 'doing' },
-  { id: 't8', projectId: 'p2', title: 'Draft next month’s content calendar', owner: 'priya', due: 8, status: 'todo' },
-  { id: 't9', projectId: 'p4', title: 'Interview the floor manager', owner: 'daniel', due: 3, status: 'todo' },
-  { id: 't10', projectId: 'p9', title: 'Set up the reservation widget', owner: 'karim', due: 9, status: 'todo' },
-  { id: 't11', projectId: 'p3', title: 'Cost-of-goods analysis', owner: 'sofia', due: -4, status: 'done' },
-  { id: 't12', projectId: 'p1', title: 'Menu page copy review', owner: 'mei', due: 2, status: 'review' },
-  { id: 't13', projectId: 'p7', title: 'Final caption approval', owner: 'priya', due: 0, status: 'review', high: true },
-  { id: 't14', projectId: 'p6', title: 'Build the staffing cost model', owner: 'sofia', due: 7, status: 'todo' },
-  { id: 't15', projectId: 'p10', title: 'Plan the rota overhaul kick-off', owner: 'daniel', due: 6, status: 'todo' },
-  { id: 't16', projectId: 'p5', title: 'Write the photography brief', owner: 'mei', due: 12, status: 'todo' },
-  { id: 't17', projectId: 'p8', title: 'Draft the intake SOP', owner: 'daniel', due: 10, status: 'todo' },
-  { id: 't18', projectId: 'p9', title: 'QA the staging site', owner: 'karim', due: 14, status: 'todo' },
-  { id: 't19', projectId: 'p1', title: 'Connect the payment provider', owner: 'karim', due: -6, status: 'done' },
+  { id: 't1', projectId: 'p9', title: 'Get final menu photography from Saffron Table', owner: 'ujjal', due: -3, status: 'blocked', high: true },
+  { id: 't2', projectId: 'p3', title: 'Send audit draft to Harbor & Vine for review', owner: 'tasnim', due: 1, status: 'doing', high: true },
+  { id: 't3', projectId: 'p7', title: 'Schedule launch posts for Fennel & Flint', owner: 'nabil', due: 1, status: 'doing', high: true },
+  { id: 't4', projectId: 'p1', title: 'Build online ordering checkout', owner: 'ujjal', due: 5, status: 'doing' },
+  { id: 't5', projectId: 'p6', title: 'Reconcile Northgate supplier invoices', owner: 'tasnim', due: -1, status: 'todo', high: true },
+  { id: 't6', projectId: 'p8', title: 'Map the current booking flow at Calder Auto', owner: 'nabil', due: 4, status: 'doing' },
+  { id: 't7', projectId: 'p5', title: 'Homepage design, round two', owner: 'ujjal', due: 6, status: 'doing' },
+  { id: 't8', projectId: 'p2', title: 'Draft next month’s content calendar', owner: 'nabil', due: 8, status: 'todo' },
+  { id: 't9', projectId: 'p4', title: 'Interview the floor manager', owner: 'nabil', due: 3, status: 'todo' },
+  { id: 't10', projectId: 'p9', title: 'Set up the reservation widget', owner: 'ujjal', due: 9, status: 'todo' },
+  { id: 't11', projectId: 'p3', title: 'Cost-of-goods analysis', owner: 'tasnim', due: -4, status: 'done' },
+  { id: 't12', projectId: 'p1', title: 'Menu page copy review', owner: 'ujjal', due: 2, status: 'review' },
+  { id: 't13', projectId: 'p7', title: 'Final caption approval', owner: 'nabil', due: 0, status: 'review', high: true },
+  { id: 't14', projectId: 'p6', title: 'Build the staffing cost model', owner: 'tasnim', due: 7, status: 'todo' },
+  { id: 't15', projectId: 'p10', title: 'Plan the rota overhaul kick-off', owner: 'nabil', due: 6, status: 'todo' },
+  { id: 't16', projectId: 'p5', title: 'Write the photography brief', owner: 'ujjal', due: 12, status: 'todo' },
+  { id: 't17', projectId: 'p8', title: 'Draft the intake SOP', owner: 'nabil', due: 10, status: 'todo' },
+  { id: 't18', projectId: 'p9', title: 'QA the staging site', owner: 'ujjal', due: 14, status: 'todo' },
+  { id: 't19', projectId: 'p1', title: 'Connect the payment provider', owner: 'ujjal', due: -6, status: 'done' },
 ];
 
 export type DeliverableStatus = 'planned' | 'draft' | 'in-review' | 'awaiting-client' | 'delivered';
@@ -130,14 +127,14 @@ export const expenses = Array.from({ length: 6 }, (_, k) => {
 
 // ---- activity: newest first, hours ago ----
 export const activity: { hoursAgo: number; who: TeamId | 'client'; text: string; clientId: ClientId; kind: 'file' | 'invoice' | 'task' | 'note' | 'request' }[] = [
-  { hoursAgo: 1, who: 'sofia', text: 'attached the cost-of-goods workbook to the audit', clientId: 'harbor', kind: 'file' },
+  { hoursAgo: 1, who: 'tasnim', text: 'attached the cost-of-goods workbook to the audit', clientId: 'harbor', kind: 'file' },
   { hoursAgo: 3, who: 'client', text: 'submitted a request: change Sunday opening hours on the site', clientId: 'harbor', kind: 'request' },
-  { hoursAgo: 5, who: 'priya', text: 'moved the collection launch posts to review', clientId: 'fennel', kind: 'task' },
-  { hoursAgo: 9, who: 'daniel', text: 'logged a call: photography is still missing', clientId: 'saffron', kind: 'note' },
-  { hoursAgo: 22, who: 'karim', text: 'deployed the new homepage to staging', clientId: 'juniper', kind: 'task' },
-  { hoursAgo: 30, who: 'amara', text: 'sent the renewal outline for review', clientId: 'northgate', kind: 'note' },
-  { hoursAgo: 47, who: 'mei', text: 'shared two homepage directions', clientId: 'juniper', kind: 'file' },
-  { hoursAgo: 70, who: 'sofia', text: 'sent a payment reminder', clientId: 'calder', kind: 'invoice' },
+  { hoursAgo: 5, who: 'nabil', text: 'moved the collection launch posts to review', clientId: 'fennel', kind: 'task' },
+  { hoursAgo: 9, who: 'nabil', text: 'logged a call: photography is still missing', clientId: 'saffron', kind: 'note' },
+  { hoursAgo: 22, who: 'ujjal', text: 'deployed the new homepage to staging', clientId: 'juniper', kind: 'task' },
+  { hoursAgo: 30, who: 'tasnim', text: 'sent the renewal outline for review', clientId: 'northgate', kind: 'note' },
+  { hoursAgo: 47, who: 'ujjal', text: 'shared two homepage directions', clientId: 'juniper', kind: 'file' },
+  { hoursAgo: 70, who: 'tasnim', text: 'sent a payment reminder', clientId: 'calder', kind: 'invoice' },
 ];
 
 // ---- client KPIs: six months of sample series ----
@@ -183,13 +180,13 @@ export const kpis: Record<string, Metric[]> = {
 
 // ---- knowledge base ----
 export const knowledge: { id: string; title: string; kind: 'SOP' | 'Template' | 'Guide'; owner: TeamId; updated: number; steps: string[] }[] = [
-  { id: 'k1', title: 'Monthly client report', kind: 'SOP', owner: 'daniel', updated: -12, steps: ['Pull the six KPIs from the client’s sources on the first working day.', 'Write three plain sentences on what changed and why.', 'List what we did and what is next, each in one line.', 'Have a second person read it before it is shared.', 'Publish to the client portal and email the owner a link.'] },
-  { id: 'k2', title: 'New client onboarding', kind: 'SOP', owner: 'amara', updated: -30, steps: ['Hold the kick-off call and record the single goal in the client’s own words.', 'Collect twelve months of sales and cost exports.', 'Create the client, projects and first invoice.', 'Invite the owner to the portal.', 'Book the first monthly review.'] },
-  { id: 'k3', title: 'Chasing an overdue invoice', kind: 'SOP', owner: 'sofia', updated: -8, steps: ['Day 1 after due: friendly reminder with the invoice attached.', 'Day 7: call the owner, not the bookkeeper.', 'Day 14: pause new non-essential work and agree a date in writing.', 'Log every contact on the client record.'] },
-  { id: 'k4', title: 'Audit findings report', kind: 'Template', owner: 'sofia', updated: -20, steps: ['Where money slips out, ranked by what it is worth.', 'The fix for each, in order.', 'What we will do, what the client will do.', 'How we will know it worked.'] },
-  { id: 'k5', title: 'Social post approval', kind: 'Guide', owner: 'priya', updated: -15, steps: ['Draft the week’s posts in the content calendar.', 'Send for client approval in the portal with a two-day window.', 'Schedule approved posts. Hold anything unapproved.', 'Record reach and saves the following Monday.'] },
-  { id: 'k6', title: 'Website launch checklist', kind: 'SOP', owner: 'karim', updated: -41, steps: ['Content signed off by the client.', 'Forms, ordering and payments tested end to end.', 'Redirects, analytics and backups in place.', 'Launch outside opening hours. Check again the next morning.'] },
-  { id: 'k7', title: 'Proposal outline', kind: 'Template', owner: 'amara', updated: -50, steps: ['The problem in their words.', 'What we will fix first and why.', 'Fixed monthly fee and what it covers.', 'How we will report progress.'] },
+  { id: 'k1', title: 'Monthly client report', kind: 'SOP', owner: 'nabil', updated: -12, steps: ['Pull the six KPIs from the client’s sources on the first working day.', 'Write three plain sentences on what changed and why.', 'List what we did and what is next, each in one line.', 'Have a second person read it before it is shared.', 'Publish to the client portal and email the owner a link.'] },
+  { id: 'k2', title: 'New client onboarding', kind: 'SOP', owner: 'tasnim', updated: -30, steps: ['Hold the kick-off call and record the single goal in the client’s own words.', 'Collect twelve months of sales and cost exports.', 'Create the client, projects and first invoice.', 'Invite the owner to the portal.', 'Book the first monthly review.'] },
+  { id: 'k3', title: 'Chasing an overdue invoice', kind: 'SOP', owner: 'tasnim', updated: -8, steps: ['Day 1 after due: friendly reminder with the invoice attached.', 'Day 7: call the owner, not the bookkeeper.', 'Day 14: pause new non-essential work and agree a date in writing.', 'Log every contact on the client record.'] },
+  { id: 'k4', title: 'Audit findings report', kind: 'Template', owner: 'tasnim', updated: -20, steps: ['Where money slips out, ranked by what it is worth.', 'The fix for each, in order.', 'What we will do, what the client will do.', 'How we will know it worked.'] },
+  { id: 'k5', title: 'Social post approval', kind: 'Guide', owner: 'nabil', updated: -15, steps: ['Draft the week’s posts in the content calendar.', 'Send for client approval in the portal with a two-day window.', 'Schedule approved posts. Hold anything unapproved.', 'Record reach and saves the following Monday.'] },
+  { id: 'k6', title: 'Website launch checklist', kind: 'SOP', owner: 'ujjal', updated: -41, steps: ['Content signed off by the client.', 'Forms, ordering and payments tested end to end.', 'Redirects, analytics and backups in place.', 'Launch outside opening hours. Check again the next morning.'] },
+  { id: 'k7', title: 'Proposal outline', kind: 'Template', owner: 'tasnim', updated: -50, steps: ['The problem in their words.', 'What we will fix first and why.', 'Fixed monthly fee and what it covers.', 'How we will report progress.'] },
 ];
 
 // ---- automations ----
